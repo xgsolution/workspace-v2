@@ -1,0 +1,6 @@
+# 구현 레포는 각자 git — 여기서는 추적하지 않는다
+/xgs-api-v2/
+/admin-frontend-v2/
+.DS_Store
+.idea/
+.claude/settings.local.json

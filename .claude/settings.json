@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git -C xgs-api-v2 status:*)",
+      "Bash(git -C xgs-api-v2 log:*)",
+      "Bash(git -C xgs-api-v2 diff:*)",
+      "Bash(git -C admin-frontend-v2 status:*)",
+      "Bash(git -C admin-frontend-v2 log:*)",
+      "Bash(git -C admin-frontend-v2 diff:*)",
+      "Bash(gh project item-list:*)",
+      "Bash(gh issue list:*)",
+      "Bash(gh pr list:*)"
+    ],
+    "deny": ["Read(./xgs-api-v2/.env)", "Read(./admin-frontend-v2/.env.local)"]
+  }
+}

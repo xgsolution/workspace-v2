@@ -1,0 +1,3 @@
+# <폴더명> <git url>   — scripts/setup.sh가 읽는다.
+xgs-api-v2         https://github.com/xgsolution/xgs-api-v2.git
+admin-frontend-v2  https://github.com/xgsolution/admin-frontend-v2.git
