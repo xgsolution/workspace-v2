@@ -28,7 +28,8 @@
 - [x] springdoc-openapi 3.2.1 도입 · 앱별 문서 `admin-api` / `agent-api` · 문서·UI는 `XS_API_DOCS=true`일 때만(운영 기본 꺼짐).
 - [x] 스냅샷 `openapi/admin-api.json` · `openapi/agent-api.json` · 갱신 `./gradlew updateOpenApi` · 불일치는 `ContractConformanceTest`가 빌드에서 잡는다(별도 CI 단계 없이 `./gradlew build`).
 - [x] 문서 규칙 테스트: 금액 `type: string` · 쓰기 오퍼레이션의 `X-Idempotency-Key` · 관리자 오퍼레이션의 `x-permission` · `operationId` 고유 · 공통 오류 스키마 `ErrorResponse`.
-- [ ] 문서 규칙에 추가: 시각 `date-time` 검사 · **스키마의 `required` 표기** — 지금은 응답 필드가 전부 선택으로 나와서, 이대로 타입을 생성하면 프론트 타입이 모두 `?`가 된다. `@Nullable`이 아닌 record 구성요소를 required로 싣는 springdoc 커스터마이저(또는 `@Schema(requiredMode)`)가 필요하다. **프론트 타입 생성 전에.**
+- [x] **스키마의 `required` · null 표기** — record DTO에서 `@Nullable`이 아닌 구성요소는 `required`, `@Nullable`은 타입에 `null`(`NullnessSchemaConverter`). 생성될 프론트 타입은 `field: T` / `field?: T | null`. 계약 테스트가 "required도 아니고 null 허용도 아닌 속성"을 잡는다.
+- [ ] 문서 규칙에 추가: 시각 `date-time` 형식 검사.
 - [x] `contract-server` 모듈을 빌드에서 제거(`settings.gradle.kts` · 플러그인 · 의존성 · 컨트롤러의 `implements *Api`).
 - [x] `xgs-api-v2/contract-server/` 폴더 삭제 — 레포에는 올리지 않았고(첫 커밋에서 제외), 작업 PC에 남아 있던 폴더도 지웠다(2026-12-08).
 - [ ] `.github/CODEOWNERS`: `/openapi/` 리뷰어에 프론트 담당. 에이전트 API 파괴적 변경 검사(oasdiff 등) CI 단계.

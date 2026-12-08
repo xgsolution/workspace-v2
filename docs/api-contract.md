@@ -41,7 +41,8 @@ admin-frontend-v2
 - 모든 쓰기 오퍼레이션에 `X-Idempotency-Key` 헤더 파라미터.
 - 관리자 오퍼레이션마다 권한 코드(`@RequiresPermission` → `x-permission` 확장). `/admin/auth/**`만 예외. 프론트의 화면 권한 키(`lib/permissions.ts`)는 아직 이 코드와 다른 체계다 — 0005의 남은 일.
 - `operationId` 고유(`@Operation(operationId = …)`로 명시) · 오류 응답은 공통 스키마 `ErrorResponse`(코드 16종 + correlationId).
-- 아직 검사하지 않는 것: 시각의 `date-time` 형식 · 스키마의 `required` 표기(지금은 필드가 전부 선택으로 나온다 — 타입 생성 전에 고친다).
+- 스키마 속성은 `required`이거나 null을 허용한다. DTO는 record로 쓰고, 값이 없을 수 있는 구성요소에만 `@Nullable`(JSpecify)을 붙인다 — 붙이지 않은 것은 `required`가 되고(프론트 타입 `field: T`), 붙인 것은 타입에 `null`이 더해진다(`field?: T | null`).
+- 아직 검사하지 않는 것: 시각의 `date-time` 형식.
 - 에이전트 대외 API는 고객사가 붙는 인터페이스다. `agent-api.json`의 **파괴적 변경**(필드 삭제 · 타입 변경 · 필수 추가)은 CI에서 별도 경고하고 계획서 없이는 머지하지 않는다.
 
 ## 프론트가 따르는 방식
