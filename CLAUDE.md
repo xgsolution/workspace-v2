@@ -23,7 +23,8 @@ admin-frontend-v2 ── HTTP ──▶ app-admin-api      (연동 전에는 Nex
 `docs/reference/`(마스터플랜·ERD)와 계획서 0001–0004는 **3-레포 설계**(`xsolution-contract` · `xsolution-api` · `admin-web`)를 전제로 쓰였다. 실제는 2-레포다.
 - 이름 대응: `xsolution-api` → `xgs-api-v2`, `admin-web` → `admin-frontend-v2`. 코드 안의 패키지 `com.xsolution`, DB 이름 `xsolution`은 그대로다.
 - **계약의 원천은 백엔드 Swagger다(2026-12-08 결정).** 컨트롤러 + DTO → `xgs-api-v2/openapi/*.json` 스냅샷(`./gradlew updateOpenApi`, 빌드가 불일치를 잡는다) → 프론트가 사본을 받아 타입 생성(`pnpm api:sync`). 원 설계의 계약 레포·손으로 쓴 YAML·`contract-server` 생성 방식은 폐기했다 → `docs/api-contract.md`.
-- 프론트는 계획서 0004(BFF · 커서 · 십진 문자열)대로 지어지지 않았다. 스타터킷 위에 레거시 v1 화면을 옮기는 중이며 금액 `number` · page/pageSize 를 쓴다. 백엔드와 실제로 이어진 것은 **세션 로그인과 `/api` 프록시**뿐이고, 화면의 API 형태는 아직 목 기준이다.
+- 프론트는 계획서 0004(BFF · 커서 · 십진 문자열)대로 지어지지 않았다. 스타터킷 위에 레거시 v1 화면을 옮기는 중이며 금액 `number` · page/pageSize 를 쓴다. 백엔드와 실제로 이어진 것은 **세션 로그인 · `/api` 프록시 · 에이전트 목록**이고, 나머지 화면의 API 형태는 아직 목 기준이다.
+- **화면은 API 기능을 따른다(2026-12-08 결정).** 백엔드 모드에서는 백엔드 API가 있는 화면만 열린다(`admin-frontend-v2/config/backend-screens.ts`). API가 없는 화면·메뉴·행 동작은 감추고, 코드와 목은 지우지 않아 목 모드에서는 그대로 보인다. 화면은 시그니처 PR이 머지되는 순서대로 하나씩 연다.
 - 정렬 작업의 전체 목록과 결정 대기 항목은 **`docs/plans/0005-two-repo-alignment.md`**. 설계 의도는 참조 문서를, 현재 상태는 0005와 각 레포 CLAUDE.md를 믿는다.
 
 ## 어디서 실행하나
@@ -68,6 +69,7 @@ cd ../admin-frontend-v2 && pnpm install && pnpm dev  # http://localhost:3000 —
 에이전트(agent, SEAMLESS|TRANSFER 모드 불변) · 에이전트 월렛(D22: 마스터[소유자 1 · 소속 N · 포인트 공유] → 그룹[게임사 할당 · 요율 불변, 교체로 변경] → 통화[잔액]) · 선불/후불(마스터·통화 단위 · PREPAID 판정 · POSTPAID 음수 허용) · 회원(wallet_id = 게임사가 아는 ID) · 변형(RTP·SKIN) · 충전(실행 상태 × 결제 상태) · 재정산(REFUND|RECOVERY). 전체는 `docs/reference/glossary.md`.
 
 ## 참조 문서
+- 로드맵(현재 위치 · 단계 R0–R8 · 정해야 할 것) `docs/roadmap.md`
 - 현재 상태·정렬 작업 `docs/plans/0005-two-repo-alignment.md` · 계획서 목록 `docs/plans/README.md`
 - 마스터플랜 `docs/reference/masterplan.md` (v2.12 · 결정 D01–D22 · 16주 · 게이트 G1–G8 · 확인 작업 C2·C6·C8·C10·C11·C12)
 - ERD `docs/reference/erd.md` (61 테이블 · 9 도메인) — 큰 파일이다. 절 번호로 필요한 부분만 읽는다

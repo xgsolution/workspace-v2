@@ -51,8 +51,10 @@
 
 ## 프론트 — admin-frontend-v2
 - [x] **세션 로그인 연동.** `accessToken` · Bearer · `NEXT_PUBLIC_API_BASE_URL` 제거. `lib/backend-session.ts`(세션 쿠키 읽기·보관) · `lib/auth.ts`(`{ loginId, password }` 로그인, 서버 전용 클레임 `backendSession`, 로그아웃 시 백엔드 세션 종료) · `lib/api-client.ts`(항상 `/api`, 401 → 로그아웃) · `lib/server-api.ts`(쿠키 전달, 401 → `/auth/expired`) · `proxy.ts` + `app/backend/[...path]`(백엔드 프록시 · 오리진 검사 · 헤더 허용 목록) · 로그인 폼은 이메일 대신 아이디.
-- [ ] **화면 권한 ↔ 백엔드 권한 코드.** 화면 권한 키(`dashboard` · `users` …)와 백엔드 코드(`AGENT_READ` …)가 다른 체계다. 지금은 임시 다리(`lib/permissions.ts`의 `backendRoleAliases`: SUPER→admin · OPERATOR→manager · VIEWER/AGENT_ADMIN→member)로 메뉴만 연다. 화면을 옮기면서 `x-permission` 코드로 맞추고 다리를 없앤다. **결정 필요: 역할별로 어떤 메뉴를 보여 줄지.**
-- [ ] 에이전트 목록 화면(`features/agents`)을 `GET /admin/agents` 형태로 옮기기 — 백엔드 모드에서 이 화면은 아직 목 형태를 기대한다(다른 화면도 같다. 백엔드에 없는 경로는 404).
+- [x] **화면 권한 ↔ 백엔드 권한 코드.** 백엔드 모드의 메뉴와 화면 가드는 백엔드 권한 코드(`x-permission`)를 그대로 쓴다 — `config/backend-screens.ts`(화면 → 코드) · `requireBackendPermission`. 임시 다리(`backendRoleAliases`)는 없앴다. 화면 권한 키(`lib/permissions.ts`)는 목 모드에만 남는다. 역할별 메뉴는 따로 정하지 않는다 — 코드를 가진 화면이 보인다.
+- [x] **화면은 API 기능을 따른다(2026-12-08 결정).** 백엔드 모드에서는 백엔드 API가 있는 화면만 열린다(`config/backend-screens.ts` · `proxy.ts`가 나머지를 404 안내로 보냄 · 메뉴에서 감춤). 에이전트 목록은 `GET /admin/agents`의 필드·조건만 쓰는 `features/agent-list`로 새로 만들었다(생성 타입 · UTC 표기 · 페이지 크기 ≤ 100 · 조회 전용). 레거시 형태의 `features/agents`와 목은 지우지 않았고 목 모드에서 그대로 동작한다.
+- [ ] 나머지 화면을 백엔드 API가 생기는 순서대로 연다 — 시그니처 PR → `pnpm api:sync` → 생성 타입으로 feature 작성 → `config/backend-screens.ts`에 한 줄. 에이전트 목록의 행 동작(상세 · 상태 변경 · 포인트 이동 · 하부 생성 · 요율)과 대시보드 · 헤더의 계정 포인트는 백엔드 API가 없어 백엔드 모드에서 빠져 있다.
+- [ ] `features/agent-list`에는 목이 없다(백엔드 모드에서만 렌더). 목 모드의 에이전트 목록까지 API 형태로 바꿀지는 `features/agents`를 쓰는 다른 화면(행 동작 다이얼로그 12종 · IP · 계정 등)의 API가 나온 뒤 정한다.
 - [ ] `package.json` name `admin-starter` → `admin-frontend-v2` · README 첫머리를 프로젝트 소개로(단, `readme.test.ts`가 README 내용을 검사하므로 함께 본다).
 - [x] 타입 생성 도입: `openapi-typescript` · `pnpm api:sync`(백엔드 스냅샷 사본 `openapi/admin-api.json` + 출처 커밋 `openapi/source.json`) → `types/api/admin-api.d.ts` 커밋 · `scripts/api-types.test.ts`가 사본과 생성 타입의 어긋남을 잡는다 · 생성물은 `.prettierignore` · eslint 제외. 계획과 달라진 점: 백엔드 레포가 비공개라 CI에서 고정 SHA로 체크아웃하지 않고 사본을 커밋한다.
 - [ ] 사본이 백엔드 최신 스냅샷보다 뒤처지는 것은 자동으로 잡지 않는다. 필요해지면 CI에 백엔드 읽기 권한(배포 키)을 주고 비교 단계를 더한다.
@@ -78,3 +80,4 @@
 - 2026-12-08 workspace — 결정: 관리자 인증 = 세션 로그인 + Bearer 세션 토큰(프론트 현재 방식), 페이징 = page 기본 · 대용량만 커서. 워크스페이스는 `xgsolution/workspace-v2` git 레포가 됐다. 결정 대기 항목 없음 — 다음은 소스 변경(JDK 25·래퍼 → springdoc·`contract-server` 제거 → 첫 시그니처 PR).
 - 2026-12-08 workspace — 결정 변경: 세션 로그인이면 Bearer가 필요 없다 → **쿠키 세션, 토큰 없음**. 소스 변경 실행: 백엔드 래퍼 · `contract-server` 빌드 제외 · springdoc + 스냅샷 + 계약 테스트 · `domain` 모듈 · 세션 로그인 + 에이전트 목록 구현, 프론트 세션 로그인 연동. 검증: 백엔드 `gradle build` 통과(Docker JDK 25), 프론트 format · typecheck · lint · test(1,540) · build 통과, 로컬 끝에서 끝까지 확인. 다음: `required` 표기 → 프론트 타입 생성 → 화면 권한 정렬 → 영역별 시그니처 PR.
 - 2026-12-08 workspace — 커밋·푸시: `xgs-api-v2`는 첫 커밋을 `main`에(`contract-server/` 제외), `admin-frontend-v2`는 브랜치 `feat/session-login`, 워크스페이스는 브랜치 `docs/session-login-alignment`. 프론트·워크스페이스는 PR로 `main`에 합친다.
+- 2026-12-08 admin-frontend-v2 — 결정: 화면은 API 기능을 기준으로 한다. 백엔드 모드에서 API 없는 화면·메뉴·행 동작을 감추고(코드·목은 유지), 에이전트 목록을 `GET /admin/agents` 형태로 새로 만들었다(`features/agent-list`). 로컬에서 백엔드(Docker) + 프론트 백엔드 모드로 로그인 → 에이전트 목록 · 조건 조회 · API 없는 화면 404를 브라우저로 확인. 브랜치 `feat/backend-mode-screens`(미커밋). 다음: 에이전트 상세/계층 · 월렛 조회 시그니처 PR.
