@@ -1,6 +1,6 @@
 # API 계약 — 백엔드 Swagger가 기준
 
-> **결정(2026-12-08)**: 계약의 원천은 `xgs-api-v2`가 만들어 내는 Swagger(OpenAPI)다. 프론트는 그것을 따른다. 원 설계(별도 레포 `xsolution-contract`의 손으로 쓴 YAML → 서버 인터페이스 생성)는 폐기한다 — 그 레포와 스펙 파일은 만들어지지 않았다. 소스 반영 작업은 `plans/0005-two-repo-alignment.md`.
+> **결정(2026-12-08)**: 계약의 원천은 `xgs-api-v2`가 만들어 내는 Swagger(OpenAPI)다. 프론트는 그것을 따른다. 원 설계(별도 레포 `xsolution-contract`의 손으로 쓴 YAML → 서버 인터페이스 생성)는 폐기한다 — 그 레포와 스펙 파일은 만들어지지 않았다. 백엔드 쪽은 반영됐다(springdoc · 스냅샷 · 계약 테스트). 프론트의 타입 생성은 아직이다 — `plans/0005-two-repo-alignment.md`.
 
 ## 구조
 ```
@@ -12,10 +12,10 @@ xgs-api-v2
         │ 고정 커밋으로 읽음
         ▼
 admin-frontend-v2
-  타입 생성(openapi-typescript) → features/*/api.ts · schema.ts 가 사용 · 목(mock-db)도 같은 타입
+  타입 생성(openapi-typescript · 도입 전) → features/*/api.ts · schema.ts 가 사용 · 목(mock-db)도 같은 타입
 ```
 - **스냅샷을 커밋한다.** 실행 중인 서버의 `/v3/api-docs`가 아니라 레포에 든 파일이 계약이다. 그래야 PR diff에서 API 변경이 보이고, 프론트가 서버를 띄우지 않고 타입을 만들 수 있으며, 의도치 않은 변경이 CI에서 걸린다.
-- 스냅샷 갱신: `./gradlew generateOpenApiDocs`(가칭) → `openapi/*.json` 커밋. CI는 재생성 후 `git diff --exit-code openapi/`.
+- 스냅샷 갱신: `./gradlew updateOpenApi` → `openapi/*.json` 커밋. 검사는 빌드 안에 있다 — `ContractConformanceTest`가 실행 중인 앱에서 문서를 뽑아 스냅샷과 바이트 단위로 비교하고, 다르면 `./gradlew build`(CI)가 실패한다.
 - 앱별로 하나씩: `app-admin-api` → `admin-api.json`, `app-agent-api` → `agent-api.json`. Swagger UI는 로컬·개발 환경에서만 연다.
 - 게임사 콜백(`app-callback`)은 게임사가 정한 형식을 우리가 받는 쪽이라 이 흐름에 넣지 않는다. 심리스 콜백(우리가 에이전트를 부르는 쪽)의 형식은 `agent-api` 문서에 스키마로 싣는다.
 
@@ -26,13 +26,22 @@ admin-frontend-v2
 3. 머지되면 서버는 구현을, 프론트는 타입 재생성 + 목 + 화면을 병렬로.
 4. 구현 중 형태가 바뀌면 스냅샷 diff가 PR에 드러난다 — 프론트 리뷰를 다시 받는다.
 
+## 관리자 API의 공통 형태 (2026-12-08 확정)
+- **인증 — 세션 로그인(쿠키). 토큰·Bearer 없음.** `POST /admin/auth/login` `{ loginId, password }` → 본문 `{ user: { id, loginId, name, role, roles[], permissions[], timezone, language } }` + `Set-Cookie: XS_SESSION=…`(HttpOnly · Redis 세션 · 마지막 요청 후 8시간). 이후 요청은 이 쿠키로 인증한다. `GET /admin/auth/me` · `POST /admin/auth/logout`. **401(`10002`) = 세션 없음·만료 → 프론트는 로그아웃**, **403(`10003`) = 권한 부족**. 권한 판정의 경계는 서버다(`permissions[]`는 메뉴 표시용). TOTP · 로그인 실패 횟수 제한 · IP 대역 제한은 아직 없다.
+- **세션 쿠키는 프론트 서버만 갖는다.** 프론트(Next.js)는 로그인 응답의 세션 ID를 Auth.js의 암호화된 쿠키 안(서버 전용 클레임)에 두고, 브라우저에는 내보내지 않는다. 브라우저는 같은 오리진의 `/api/...`만 부르고, 프론트의 프록시(`proxy.ts` → `app/backend/[...path]`)가 로그인을 확인한 뒤 쿠키를 붙여 백엔드로 넘긴다. 쓰기 요청의 CSRF는 그 프록시가 `Origin` 검사로 막는다 — 그래서 백엔드의 CSRF 토큰은 꺼져 있다. **브라우저가 백엔드를 직접 부르게 바꾸면 이 전제가 깨진다.**
+- **주소.** 프론트의 `API_BASE_URL`(서버 전용) 하나가 관리자 API 기준 주소다. 로컬: `http://localhost:8082/admin`. 비우면 목 모드. `NEXT_PUBLIC_API_BASE_URL`은 없앴다.
+- **목록 — page 방식이 기본.** 요청 `page`(1부터) · `pageSize`, 응답 `{ items, total, page, pageSize }`.
+- **대용량 목록만 커서.** 게임 거래 · 라운드 · 자산 로그 · 콜백 로그 · 에이전트 로그처럼 일 파티션 테이블을 읽는 목록: 요청 `cursor` · `limit` + 기간 필수, 응답 `{ items, nextCursor }`(`null`이면 끝), `total` 없음.
+- 에이전트 대외 API(`agent-api`)는 이 절과 무관하다 — 에이전트 API 키 인증, 레거시 호환 형태를 따른다.
+
 ## 스펙이 지켜야 하는 것 (스냅샷을 읽는 테스트로 강제)
 손으로 쓴 YAML의 검증기가 하던 일을, 생성된 스냅샷을 읽는 테스트가 대신한다.
 - 금액 필드는 `type: string`(십진, 소수 8자리). `number`가 나오면 실패 — DTO에서 `Money`/`String`으로 선언한다.
 - 시각은 `string` + `format: date-time`(UTC `Z`).
 - 모든 쓰기 오퍼레이션에 `X-Idempotency-Key` 헤더 파라미터.
-- 관리자 오퍼레이션마다 권한 코드(`x-permission` 확장) — 프론트의 `lib/permissions.ts`가 이 목록과 대조된다.
-- `operationId` 고유 · 오류 응답은 공통 스키마(코드 16종 + correlationId).
+- 관리자 오퍼레이션마다 권한 코드(`@RequiresPermission` → `x-permission` 확장). `/admin/auth/**`만 예외. 프론트의 화면 권한 키(`lib/permissions.ts`)는 아직 이 코드와 다른 체계다 — 0005의 남은 일.
+- `operationId` 고유(`@Operation(operationId = …)`로 명시) · 오류 응답은 공통 스키마 `ErrorResponse`(코드 16종 + correlationId).
+- 아직 검사하지 않는 것: 시각의 `date-time` 형식 · 스키마의 `required` 표기(지금은 필드가 전부 선택으로 나온다 — 타입 생성 전에 고친다).
 - 에이전트 대외 API는 고객사가 붙는 인터페이스다. `agent-api.json`의 **파괴적 변경**(필드 삭제 · 타입 변경 · 필수 추가)은 CI에서 별도 경고하고 계획서 없이는 머지하지 않는다.
 
 ## 프론트가 따르는 방식
@@ -46,6 +55,6 @@ admin-frontend-v2
 |---|---|---|
 | 원천 | 손으로 쓴 YAML | 컨트롤러 + DTO |
 | 서버 | 스펙 → 인터페이스 생성(`contract-server`) | 직접 작성, 스냅샷 추출. `contract-server` 모듈 제거 |
-| 스펙 준수 | `ContractConformanceTest` | 스냅샷 drift 검사 + 스펙 규칙 테스트 |
+| 스펙 준수 | 스펙 path×method ⊆ 핸들러 | `ContractConformanceTest` = 스냅샷 일치 + 문서 규칙(멱등 키 · 권한 코드 · 금액 문자열 · operationId) |
 | 예시(examples) | 스펙과 함께 관리, 목의 기본 응답 | DTO의 `@Schema(example)` 정도. 목 데이터는 프론트 소유 |
 | 프론트 선행 개발 | 스펙만 있으면 가능 | 시그니처 PR이 머지돼야 가능 |
