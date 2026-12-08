@@ -2,7 +2,7 @@
 
 게임 애그리게이터 게이트웨이 V2. 레거시 Oracle/XIMAX2를 Java 25 · Spring Boot 4.1 · PostgreSQL 16 · Redis · Next.js 16(React 19)로 다시 짓는다.
 서비스는 둘이다 — **API 게이트웨이**(에이전트 대외 API + 게임사 콜백)와 **관리자 사이트**(에이전트·내부 운영자용).
-이 폴더는 **문서 전용 상위 폴더**다. 구현 레포 둘이 아래에 독립 git으로 놓인다(`scripts/setup.sh`가 clone). **계획은 여기서, 구현은 각 레포에서.**
+이 폴더는 **문서 전용 상위 레포**(`xgsolution/workspace-v2`)다. 구현 레포 둘이 아래에 독립 git으로 놓인다(`scripts/setup.sh`가 clone). **계획은 여기서, 구현은 각 레포에서.**
 
 ## 레포
 | 폴더 | GitHub | 내용 |
@@ -12,9 +12,9 @@
 
 ```
 xgs-api-v2
-  common ─ (domain: 모델·리포지토리·서비스 — 추가 예정, 0005) ─ web-common ─┬ app-agent-api  :8081  에이전트 대외 API (API 키)
-  persistence (Flyway)                                                      ├ app-admin-api  :8082  관리자 API (세션 + TOTP)
-  openapi/*.json (컨트롤러에서 추출한 Swagger 스냅샷 = 계약, 예정)          ├ app-callback   :8083  게임사 콜백
+  common ─ domain (모델·리포지토리·서비스 — 네 앱이 공유) ─ web-common ─────┬ app-agent-api  :8081  에이전트 대외 API (API 키)
+  persistence (Flyway)                                                      ├ app-admin-api  :8082  관리자 API (세션 로그인 · 쿠키)
+  openapi/*.json (컨트롤러에서 추출한 Swagger 스냅샷 = 계약)                ├ app-callback   :8083  게임사 콜백
                                                                             └ app-worker     :8084  배치·파티션·집계
 admin-frontend-v2 ── HTTP ──▶ app-admin-api      (연동 전에는 Next 내장 목 API `/api`)
 ```
@@ -22,8 +22,8 @@ admin-frontend-v2 ── HTTP ──▶ app-admin-api      (연동 전에는 Nex
 ## 문서와 현실이 어긋나는 곳 (먼저 읽을 것)
 `docs/reference/`(마스터플랜·ERD)와 계획서 0001–0004는 **3-레포 설계**(`xsolution-contract` · `xsolution-api` · `admin-web`)를 전제로 쓰였다. 실제는 2-레포다.
 - 이름 대응: `xsolution-api` → `xgs-api-v2`, `admin-web` → `admin-frontend-v2`. 코드 안의 패키지 `com.xsolution`, DB 이름 `xsolution`은 그대로다.
-- **계약의 원천은 백엔드 Swagger다(2026-12-08 결정).** 컨트롤러 + DTO → `xgs-api-v2/openapi/*.json` 스냅샷 → 프론트가 타입 생성. 원 설계의 계약 레포·손으로 쓴 YAML·`contract-server` 생성 방식은 폐기한다. 단, 소스는 아직 옛 방식(스펙에서 인터페이스 생성)이고 그 스펙이 없어 `xgs-api-v2`는 지금 빌드되지 않는다 → `docs/api-contract.md`.
-- 프론트는 계획서 0004(BFF · 커서 · 십진 문자열)대로 지어지지 않았다. 스타터킷 위에 레거시 v1 화면을 옮기는 중이며 금액 `number` · page/pageSize · Bearer 토큰을 쓴다.
+- **계약의 원천은 백엔드 Swagger다(2026-12-08 결정).** 컨트롤러 + DTO → `xgs-api-v2/openapi/*.json` 스냅샷(`./gradlew updateOpenApi`, 빌드가 불일치를 잡는다) → 프론트가 타입 생성(도입 전). 원 설계의 계약 레포·손으로 쓴 YAML·`contract-server` 생성 방식은 폐기했다 → `docs/api-contract.md`.
+- 프론트는 계획서 0004(BFF · 커서 · 십진 문자열)대로 지어지지 않았다. 스타터킷 위에 레거시 v1 화면을 옮기는 중이며 금액 `number` · page/pageSize 를 쓴다. 백엔드와 실제로 이어진 것은 **세션 로그인과 `/api` 프록시**뿐이고, 화면의 API 형태는 아직 목 기준이다.
 - 정렬 작업의 전체 목록과 결정 대기 항목은 **`docs/plans/0005-two-repo-alignment.md`**. 설계 의도는 참조 문서를, 현재 상태는 0005와 각 레포 CLAUDE.md를 믿는다.
 
 ## 어디서 실행하나
@@ -45,7 +45,10 @@ admin-frontend-v2 ── HTTP ──▶ app-admin-api      (연동 전에는 Nex
 ./scripts/setup.sh                                   # 두 레포 clone / pull
 cd xgs-api-v2 && cp .env.example .env                # 포트 충돌 시 XGS_PG_PORT · XGS_REDIS_PORT 변경
 docker compose up -d && docker compose run --rm migrate   # PG16 + Redis7 + Flyway (JDK 불필요)
-cd ../admin-frontend-v2 && pnpm install && pnpm dev  # http://localhost:3000 — DB 없이 목으로 동작
+docker compose exec -T postgres psql -U xs_owner -d xsolution -v ON_ERROR_STOP=1 < docker/postgres/seed/dev-seed.sql   # 개발용 계정(admin / admin1234)
+./gradlew :app-admin-api:bootRun                     # http://localhost:8082 (JDK 25)
+cd ../admin-frontend-v2 && pnpm install && pnpm dev  # http://localhost:3000 — API_BASE_URL 을 비우면 DB 없이 목으로,
+                                                     #   API_BASE_URL=http://localhost:8082/admin 이면 백엔드로 로그인
 ```
 필요 도구: Docker · JDK 25(백엔드 빌드) · Node 26 + pnpm 12.4.2(프론트). 세부는 각 레포 CLAUDE.md.
 
@@ -57,6 +60,7 @@ cd ../admin-frontend-v2 && pnpm install && pnpm dev  # http://localhost:3000 —
 - API 형태는 백엔드 Swagger 스냅샷(`xgs-api-v2/openapi/`)이 기준이다. 프론트 생성 타입은 손으로 고치지 않는다 — 백엔드를 고치고 재생성.
 - DB 트리거 0. 원장은 `asset_log` append-only. 취소·재정산은 원본 참조 + 새 행.
 - 프론트가 필요한 필드가 Swagger에 없으면 목을 고쳐 넘어가지 않고 `xgs-api-v2`에 시그니처 PR/이슈를 올린다.
+- 관리자 API: **세션 로그인** — `POST /admin/auth/login` → 세션 쿠키 `XS_SESSION`(Redis). 토큰·Bearer 는 없다. 쿠키는 프론트 서버(Next.js)만 갖고 브라우저는 같은 오리진 `/api/...` 만 부른다. 401 = 세션 끝, 403 = 권한 부족. 목록은 page 방식(`{ items, total, page, pageSize }`)이 기본이고 대용량 목록(게임 거래 · 자산 로그 · 콜백 로그 등)만 커서(`{ items, nextCursor }`).
 
 프론트의 기존 화면은 위 금액·시각 규칙을 아직 따르지 않는다. 기존 화면을 고칠 때 임의로 바꾸지 말고, 해당 영역의 Swagger가 나온 뒤 계획서에 따라 feature 단위로 옮긴다.
 
