@@ -1,6 +1,6 @@
 # API 계약 — 백엔드 Swagger가 기준
 
-> **결정(2026-12-08)**: 계약의 원천은 `xgs-api-v2`가 만들어 내는 Swagger(OpenAPI)다. 프론트는 그것을 따른다. 원 설계(별도 레포 `xsolution-contract`의 손으로 쓴 YAML → 서버 인터페이스 생성)는 폐기한다 — 그 레포와 스펙 파일은 만들어지지 않았다. 백엔드 쪽은 반영됐다(springdoc · 스냅샷 · 계약 테스트). 프론트의 타입 생성은 아직이다 — `plans/0005-two-repo-alignment.md`.
+> **결정(2026-12-08)**: 계약의 원천은 `xgs-api-v2`가 만들어 내는 Swagger(OpenAPI)다. 프론트는 그것을 따른다. 원 설계(별도 레포 `xsolution-contract`의 손으로 쓴 YAML → 서버 인터페이스 생성)는 폐기한다 — 그 레포와 스펙 파일은 만들어지지 않았다. 백엔드 쪽은 반영됐다(springdoc · 스냅샷 · 계약 테스트). 프론트 쪽도 타입 생성까지 반영됐다(`pnpm api:sync`). 화면을 옮기는 일이 남았다 — `plans/0005-two-repo-alignment.md`.
 
 ## 구조
 ```
@@ -9,10 +9,13 @@ xgs-api-v2
         │ 빌드가 추출
         ▼
   openapi/admin-api.json · openapi/agent-api.json          ← 커밋된 스냅샷. CI가 코드와의 불일치를 잡는다
-        │ 고정 커밋으로 읽음
+        │ 사본으로 받음 (pnpm api:sync — 출처 커밋을 함께 기록)
         ▼
 admin-frontend-v2
-  타입 생성(openapi-typescript · 도입 전) → features/*/api.ts · schema.ts 가 사용 · 목(mock-db)도 같은 타입
+  openapi/admin-api.json(사본) · openapi/source.json(출처 커밋)
+        │ 타입 생성 (openapi-typescript · pnpm api:types)
+        ▼
+  types/api/admin-api.d.ts → features/*/api.ts · schema.ts 가 사용 · 목(mock-db)도 같은 타입
 ```
 - **스냅샷을 커밋한다.** 실행 중인 서버의 `/v3/api-docs`가 아니라 레포에 든 파일이 계약이다. 그래야 PR diff에서 API 변경이 보이고, 프론트가 서버를 띄우지 않고 타입을 만들 수 있으며, 의도치 않은 변경이 CI에서 걸린다.
 - 스냅샷 갱신: `./gradlew updateOpenApi` → `openapi/*.json` 커밋. 검사는 빌드 안에 있다 — `ContractConformanceTest`가 실행 중인 앱에서 문서를 뽑아 스냅샷과 바이트 단위로 비교하고, 다르면 `./gradlew build`(CI)가 실패한다.
@@ -46,7 +49,9 @@ admin-frontend-v2
 - 에이전트 대외 API는 고객사가 붙는 인터페이스다. `agent-api.json`의 **파괴적 변경**(필드 삭제 · 타입 변경 · 필수 추가)은 CI에서 별도 경고하고 계획서 없이는 머지하지 않는다.
 
 ## 프론트가 따르는 방식
-- `xgs-api-v2`의 `openapi/admin-api.json`을 고정 커밋으로 받아 타입을 생성하고 생성물을 커밋한다(CI가 drift 검사). 워크스페이스에서는 `../xgs-api-v2/openapi`를 직접 읽는다.
+- `xgs-api-v2`의 `openapi/admin-api.json`을 **사본으로 받아**(`admin-frontend-v2/openapi/admin-api.json` + 출처 커밋 `openapi/source.json`) 타입을 생성하고, 사본과 생성물을 함께 커밋한다. 명령은 `pnpm api:sync`(옆 폴더 `../xgs-api-v2`를 읽는다 — 커밋되지 않은 스냅샷은 받지 않는다).
+- 백엔드 레포가 비공개라 프론트 CI는 백엔드를 읽지 못한다. 그래서 CI는 사본에서 타입을 다시 만들어 커밋된 타입과 비교한다(`scripts/api-types.test.ts`). **사본이 백엔드의 최신 스냅샷과 같은지는 CI가 보지 않는다** — 시그니처 PR이 머지되면 프론트에서 `pnpm api:sync`를 돌려 올린다.
+- 코드에서는 `lib/api-types.ts`의 `ApiSchema<"이름">`으로 꺼낸다. 사본과 생성 타입은 손으로 고치지 않는다.
 - 현재 화면(레거시 v1 형태 · `number` 금액 · page/pageSize)은 **해당 영역의 Swagger가 나오는 순서대로** feature 단위로 옮긴다. 바꾸는 층은 `features/*/{schema,api,list-params,mock-db}.ts`와 `lib/api-client.ts` · `lib/server-api.ts`이고 화면 컴포넌트는 가능한 한 유지한다.
 - 목은 지우지 않는다. 목 응답은 생성 타입을 만족해야 한다(타입 검사가 잡는다).
 - 프론트가 필요한 필드가 Swagger에 없으면 목을 고쳐서 넘어가지 않고 `xgs-api-v2`에 이슈/시그니처 PR을 올린다. 🔴 가장 위험한 신호: "목을 우리 편하게 고쳤다".

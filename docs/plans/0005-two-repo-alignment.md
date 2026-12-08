@@ -54,7 +54,9 @@
 - [ ] **화면 권한 ↔ 백엔드 권한 코드.** 화면 권한 키(`dashboard` · `users` …)와 백엔드 코드(`AGENT_READ` …)가 다른 체계다. 지금은 임시 다리(`lib/permissions.ts`의 `backendRoleAliases`: SUPER→admin · OPERATOR→manager · VIEWER/AGENT_ADMIN→member)로 메뉴만 연다. 화면을 옮기면서 `x-permission` 코드로 맞추고 다리를 없앤다. **결정 필요: 역할별로 어떤 메뉴를 보여 줄지.**
 - [ ] 에이전트 목록 화면(`features/agents`)을 `GET /admin/agents` 형태로 옮기기 — 백엔드 모드에서 이 화면은 아직 목 형태를 기대한다(다른 화면도 같다. 백엔드에 없는 경로는 404).
 - [ ] `package.json` name `admin-starter` → `admin-frontend-v2` · README 첫머리를 프로젝트 소개로(단, `readme.test.ts`가 README 내용을 검사하므로 함께 본다).
-- [ ] 타입 생성 도입: `openapi-typescript`로 `../xgs-api-v2/openapi/admin-api.json` → 생성 타입 커밋 · CI drift 검사(백엔드 레포를 고정 SHA로 체크아웃) · `.prettierignore`에 생성물 추가.
+- [x] 타입 생성 도입: `openapi-typescript` · `pnpm api:sync`(백엔드 스냅샷 사본 `openapi/admin-api.json` + 출처 커밋 `openapi/source.json`) → `types/api/admin-api.d.ts` 커밋 · `scripts/api-types.test.ts`가 사본과 생성 타입의 어긋남을 잡는다 · 생성물은 `.prettierignore` · eslint 제외. 계획과 달라진 점: 백엔드 레포가 비공개라 CI에서 고정 SHA로 체크아웃하지 않고 사본을 커밋한다.
+- [ ] 사본이 백엔드 최신 스냅샷보다 뒤처지는 것은 자동으로 잡지 않는다. 필요해지면 CI에 백엔드 읽기 권한(배포 키)을 주고 비교 단계를 더한다.
+- [ ] 백엔드 응답의 미디어 타입이 스펙에 `*/*`로 나온다(컨트롤러에 `produces` 없음). 타입에는 영향이 없지만 `openapi-fetch` 같은 타입 기반 클라이언트를 쓰려면 `application/json`으로 고쳐야 한다.
 - [ ] feature별 이전 순서를 별도 계획서로(Swagger가 나오는 영역 순). 바꾸는 층: `features/*/{schema,api,list-params,mock-db}.ts` · (`lib/api-client.ts` · `lib/server-api.ts` · `lib/auth.ts`의 인증·주소 처리는 끝났다).
 - [ ] 기존 `features/api-docs`(Swagger UI 뷰어, 지금은 `openapi-sample.json`)를 `agent-api.json` 스냅샷에 연결할지 결정 — 에이전트에게 보여 주는 API 문서 화면이다.
 - [ ] 스타터킷 예제(users · board · codes · inquiries · messages · stats · roles · site · settings)의 유지/삭제 결정.

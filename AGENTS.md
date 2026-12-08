@@ -1,0 +1,75 @@
+# X-SOLUTION V2 — 워크스페이스
+
+게임 애그리게이터 게이트웨이 V2. 레거시 Oracle/XIMAX2를 Java 25 · Spring Boot 4.1 · PostgreSQL 16 · Redis · Next.js 16(React 19)로 다시 짓는다.
+서비스는 둘이다 — **API 게이트웨이**(에이전트 대외 API + 게임사 콜백)와 **관리자 사이트**(에이전트·내부 운영자용).
+이 폴더는 **문서 전용 상위 레포**(`xgsolution/workspace-v2`)다. 구현 레포 둘이 아래에 독립 git으로 놓인다(`scripts/setup.sh`가 clone). **계획은 여기서, 구현은 각 레포에서.**
+
+## 레포
+| 폴더 | GitHub | 내용 |
+|---|---|---|
+| `xgs-api-v2/` | `xgsolution/xgs-api-v2` | 백엔드 — Gradle 멀티모듈. 게이트웨이 API와 관리자 API가 **모델·서비스 레이어를 공유**하고 컨트롤러·인증만 앱별로 다르다 |
+| `admin-frontend-v2/` | `xgsolution/admin-frontend-v2` | 관리자 프론트 — Next.js 16 · `admin-frontend-starter-kit` 기반 · 목 API 내장 |
+
+```
+xgs-api-v2
+  common ─ domain (모델·리포지토리·서비스 — 네 앱이 공유) ─ web-common ─────┬ app-agent-api  :8081  에이전트 대외 API (API 키)
+  persistence (Flyway)                                                      ├ app-admin-api  :8082  관리자 API (세션 로그인 · 쿠키)
+  openapi/*.json (컨트롤러에서 추출한 Swagger 스냅샷 = 계약)                ├ app-callback   :8083  게임사 콜백
+                                                                            └ app-worker     :8084  배치·파티션·집계
+admin-frontend-v2 ── HTTP ──▶ app-admin-api      (연동 전에는 Next 내장 목 API `/api`)
+```
+
+## 문서와 현실이 어긋나는 곳 (먼저 읽을 것)
+`docs/reference/`(마스터플랜·ERD)와 계획서 0001–0004는 **3-레포 설계**(`xsolution-contract` · `xsolution-api` · `admin-web`)를 전제로 쓰였다. 실제는 2-레포다.
+- 이름 대응: `xsolution-api` → `xgs-api-v2`, `admin-web` → `admin-frontend-v2`. 코드 안의 패키지 `com.xsolution`, DB 이름 `xsolution`은 그대로다.
+- **계약의 원천은 백엔드 Swagger다(2026-12-08 결정).** 컨트롤러 + DTO → `xgs-api-v2/openapi/*.json` 스냅샷(`./gradlew updateOpenApi`, 빌드가 불일치를 잡는다) → 프론트가 타입 생성(도입 전). 원 설계의 계약 레포·손으로 쓴 YAML·`contract-server` 생성 방식은 폐기했다 → `docs/api-contract.md`.
+- 프론트는 계획서 0004(BFF · 커서 · 십진 문자열)대로 지어지지 않았다. 스타터킷 위에 레거시 v1 화면을 옮기는 중이며 금액 `number` · page/pageSize 를 쓴다. 백엔드와 실제로 이어진 것은 **세션 로그인과 `/api` 프록시**뿐이고, 화면의 API 형태는 아직 목 기준이다.
+- 정렬 작업의 전체 목록과 결정 대기 항목은 **`docs/plans/0005-two-repo-alignment.md`**. 설계 의도는 참조 문서를, 현재 상태는 0005와 각 레포 CLAUDE.md를 믿는다.
+
+## 어디서 실행하나
+| 작업 | 실행 위치 |
+|---|---|
+| 두 레포에 걸친 기능 설계 · API 스펙 변경과 영향 범위 · 통합 검증 | **이 폴더** (플랜 모드 → `docs/plans/NNNN-<기능>.md`) |
+| 단일 레포 버그 수정 · 리팩터링 · 스택 내부 작업(UI 컴포넌트 · DB 마이그레이션) | 해당 레포 (그 레포의 AGENTS.md + 이 파일이 함께 로드된다) |
+| 레포에서 다른 레포를 잠깐 참조 | `Codex --add-dir ../xgs-api-v2` (또는 `../admin-frontend-v2`) |
+
+## 작업 흐름 (기능 하나)
+1. **계획** — 여기서. 계약 변경 · 레포별 작업 목록 · 완료 조건을 `docs/plans/`에 저장. 템플릿 `docs/plans/_template.md`.
+2. **계약(시그니처 PR)** — `xgs-api-v2`에서 컨트롤러 메서드(본문 501) + DTO + Swagger 스냅샷만 먼저. 프론트 담당 1명이 리뷰한다.
+3. **서버** — `xgs-api-v2`에서 계획서를 참조해 구현. 형태가 바뀌면 스냅샷 diff로 드러난다.
+4. **프론트** — `admin-frontend-v2`에서 같은 계획서로. 목 API로 먼저 완성하므로 **2·3과 병렬**.
+5. **통합 검증** — 여기서. 체크리스트를 닫고 상태를 갱신한다. 세션 간에 기억이 이어지지 않으므로 **계획서가 인수인계 문서**다.
+
+## 로컬 환경
+```
+./scripts/setup.sh                                   # 두 레포 clone / pull
+cd xgs-api-v2 && cp .env.example .env                # 포트 충돌 시 XGS_PG_PORT · XGS_REDIS_PORT 변경
+docker compose up -d && docker compose run --rm migrate   # PG16 + Redis7 + Flyway (JDK 불필요)
+docker compose exec -T postgres psql -U xs_owner -d xsolution -v ON_ERROR_STOP=1 < docker/postgres/seed/dev-seed.sql   # 개발용 계정(admin / admin1234)
+./gradlew :app-admin-api:bootRun                     # http://localhost:8082 (JDK 25)
+cd ../admin-frontend-v2 && pnpm install && pnpm dev  # http://localhost:3000 — API_BASE_URL 을 비우면 DB 없이 목으로,
+                                                     #   API_BASE_URL=http://localhost:8082/admin 이면 백엔드로 로그인
+```
+필요 도구: Docker · JDK 25(백엔드 빌드) · Node 26 + pnpm 12.4.2(프론트). 세부는 각 레포 AGENTS.md.
+
+## 공통 규칙 (두 레포 모두)
+- 금액은 **십진 문자열**(소수 8자리). number/double 금지. 합계·잔액은 서버 값만.
+- 시각은 **UTC** 저장·응답(ISO 8601 `Z`). 날짜 파라미터는 **에이전트 타임존**으로 해석. 화면은 타임존 라벨과 함께.
+- 오류는 레거시 14종 + `10014 Insufficient balance` + `10015 Agent suspended`. 코드 밖 예외는 10000 + correlationId.
+- 모든 쓰기에 `X-Idempotency-Key`. 파괴적 조작은 사유 필수 + 감사 로그.
+- API 형태는 백엔드 Swagger 스냅샷(`xgs-api-v2/openapi/`)이 기준이다. 프론트 생성 타입은 손으로 고치지 않는다 — 백엔드를 고치고 재생성.
+- DB 트리거 0. 원장은 `asset_log` append-only. 취소·재정산은 원본 참조 + 새 행.
+- 프론트가 필요한 필드가 Swagger에 없으면 목을 고쳐 넘어가지 않고 `xgs-api-v2`에 시그니처 PR/이슈를 올린다.
+- 관리자 API: **세션 로그인** — `POST /admin/auth/login` → 세션 쿠키 `XS_SESSION`(Redis). 토큰·Bearer 는 없다. 쿠키는 프론트 서버(Next.js)만 갖고 브라우저는 같은 오리진 `/api/...` 만 부른다. 401 = 세션 끝, 403 = 권한 부족. 목록은 page 방식(`{ items, total, page, pageSize }`)이 기본이고 대용량 목록(게임 거래 · 자산 로그 · 콜백 로그 등)만 커서(`{ items, nextCursor }`).
+
+프론트의 기존 화면은 위 금액·시각 규칙을 아직 따르지 않는다. 기존 화면을 고칠 때 임의로 바꾸지 말고, 해당 영역의 Swagger가 나온 뒤 계획서에 따라 feature 단위로 옮긴다.
+
+## 용어
+에이전트(agent, SEAMLESS|TRANSFER 모드 불변) · 에이전트 월렛(D22: 마스터[소유자 1 · 소속 N · 포인트 공유] → 그룹[게임사 할당 · 요율 불변, 교체로 변경] → 통화[잔액]) · 선불/후불(마스터·통화 단위 · PREPAID 판정 · POSTPAID 음수 허용) · 회원(wallet_id = 게임사가 아는 ID) · 변형(RTP·SKIN) · 충전(실행 상태 × 결제 상태) · 재정산(REFUND|RECOVERY). 전체는 `docs/reference/glossary.md`.
+
+## 참조 문서
+- 현재 상태·정렬 작업 `docs/plans/0005-two-repo-alignment.md` · 계획서 목록 `docs/plans/README.md`
+- 마스터플랜 `docs/reference/masterplan.md` (v2.12 · 결정 D01–D22 · 16주 · 게이트 G1–G8 · 확인 작업 C2·C6·C8·C10·C11·C12)
+- ERD `docs/reference/erd.md` (61 테이블 · 9 도메인) — 큰 파일이다. 절 번호로 필요한 부분만 읽는다
+- 레거시 API 분석 `docs/reference/api-analysis.md` (매뉴얼 · 캠페인 · 스포츠 BTi)
+- 계약 위치와 변경 절차 `docs/api-contract.md` · 이슈·PR 보드 `docs/github-projects.md`
