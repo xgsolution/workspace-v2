@@ -37,8 +37,9 @@
 - [ ] 로그인 실패 횟수 제한 · 고정 IP 대역 제한(`admin_ip_allowlist`) · 계정 잠금 — 아직 없다. 운영 전 필수.
 - [x] 첫 엔드포인트(구현 포함): `POST /admin/auth/login` · `POST /admin/auth/logout` · `GET /admin/auth/me` · `GET /admin/agents`(page 방식 · `AGENT_READ`) · 공통 DTO `PageResponse<T>` / `CursorResponse<T>` / `ErrorResponse`.
 - [x] **첫 시그니처 PR — 에이전트 상세(2026-12-09 머지, xgs-api-v2 PR #2).** `GET /admin/agents/{agentId}`(`getAgent` · `AGENT_READ`) + DTO `AgentDetail`(목록의 행 + 정지 사유·시각 · 상위 에이전트 이름 · 월렛 마스터 이름 · 직속 하부 수 · 수정 시각). 본문은 501이다. 501을 내는 공통 수단 `NotImplementedException`(`web-common/error`, 501 + `10000`)을 함께 넣었다. 스냅샷 오퍼레이션 4 → 5.
-- [ ] 에이전트 상세 **구현** — `domain`의 조회(상위 이름 · 월렛 마스터 이름 · 직속 하부 수) + 컨트롤러 매핑 + 없는 에이전트 404.
-- [ ] **정할 것 — "리소스 없음"의 오류 코드.** `getAgent`의 스펙은 없는 에이전트를 `404` + `10005`(Not allowed value)로 적었다. 오류 코드 체계에 "없음"이 회원용 `10001`뿐이라 가장 가까운 코드를 고른 것이고, 프론트 리뷰 없이 머지됐다. 이후의 상세 조회(월렛 · 충전 등)가 같은 방식을 따르게 되므로 구현 PR 전에 확정한다. `AgentDetail`에 API 자격(키 · 콜백 URL · 허용 IP)과 월렛 잔액 · 여신을 싣지 않은 것도 같이 확인한다(권한이 달라 별도 오퍼레이션으로 본다).
+- [x] 에이전트 상세 **구현(2026-12-09 머지, xgs-api-v2 PR #3).** `AgentRepository.findProfile`(쿼리 한 번 — 상위 이름 · 월렛 마스터 이름 · 직속 하부 수, 새 인덱스 없음) → 서비스가 `Optional`로 돌려줌 → 컨트롤러가 DTO로 변환. 없는 에이전트는 `NotFoundException`(`common/error`)으로 404 + `10005`. 정지 사유·시각은 상태가 `SUSPENDED`일 때만 싣는다(해제 뒤 테이블에 남은 값은 내보내지 않는다). 스냅샷은 바뀌지 않았다. 지금 501인 오퍼레이션은 없다.
+- [ ] 에이전트 상세의 SQL을 도는 자동 테스트가 없다 — 앱 테스트는 DB 없이 뜨고(서비스가 목), 조회는 로컬 DB에 붙여 손으로 확인했다. 시드에 월렛 마스터가 없어 `walletMasterName`은 되돌리는 트랜잭션으로만 봤다. 리포지토리 통합 테스트(Testcontainers)를 둘지는 `MigrationIT` 실행 환경과 함께 정한다.
+- [ ] **정할 것 — "리소스 없음"의 오류 코드.** `getAgent`의 스펙은 없는 에이전트를 `404` + `10005`(Not allowed value)로 적었다. 오류 코드 체계에 "없음"이 회원용 `10001`뿐이라 가장 가까운 코드를 고른 것이고, 프론트 리뷰 없이 머지됐으며 구현도 그대로 따랐다. 이후의 상세 조회(월렛 · 충전 등)가 `NotFoundException`을 쓰게 되므로 다음 상세 조회 시그니처 PR 전에 확정한다 — 바꿀 곳은 그 클래스 한 곳과 컨트롤러의 404 설명(스냅샷)이다. `AgentDetail`에 API 자격(키 · 콜백 URL · 허용 IP)과 월렛 잔액 · 여신을 싣지 않은 것도 같이 확인한다(권한이 달라 별도 오퍼레이션으로 본다).
 
 ## 서버 — xgs-api-v2
 - [x] Gradle 래퍼 9.1.0 생성(`gradlew` · `gradlew.bat` · wrapper jar) — 이 PC에는 JDK 25가 없어 Docker(`gradle:9.1.0-jdk25`)로 만들고 빌드했다.
@@ -58,7 +59,7 @@
 - [x] **화면은 API 기능을 따른다(2026-12-08 결정).** 백엔드 모드에서는 백엔드 API가 있는 화면만 열린다(`config/backend-screens.ts` · `proxy.ts`가 나머지를 404 안내로 보냄 · 메뉴에서 감춤). 에이전트 목록은 `GET /admin/agents`의 필드·조건만 쓰는 `features/agent-list`로 새로 만들었다(생성 타입 · UTC 표기 · 페이지 크기 ≤ 100 · 조회 전용). 레거시 형태의 `features/agents`와 목은 지우지 않았고 목 모드에서 그대로 동작한다.
 - [ ] 나머지 화면을 백엔드 API가 생기는 순서대로 연다 — 시그니처 PR → `pnpm api:sync` → 생성 타입으로 feature 작성 → `config/backend-screens.ts`에 한 줄. 에이전트 목록의 행 동작(상세 · 상태 변경 · 포인트 이동 · 하부 생성 · 요율)과 대시보드 · 헤더의 계정 포인트는 백엔드 API가 없어 백엔드 모드에서 빠져 있다.
 - [x] 에이전트 상세 시그니처를 받았다(2026-12-09) — `pnpm api:sync`로 사본(출처 커밋 `b50748f`)과 생성 타입에 `getAgent` · `AgentDetail`이 들어왔다. 화면 코드는 바꾸지 않았다.
-- [ ] 에이전트 상세 화면 — 백엔드 구현이 머지되면 연다(지금은 501이라 열지 않는다). `ApiSchema<"AgentDetail">`로 feature 작성 → `config/backend-screens.ts`에 한 줄 → 목록의 행에서 상세로 가는 링크.
+- [ ] 에이전트 상세 화면 — 백엔드 구현이 머지됐으므로(2026-12-09, xgs-api-v2 PR #3) 이제 열 수 있다. `pnpm api:sync`는 다시 필요 없다(스냅샷이 바뀌지 않았다). `ApiSchema<"AgentDetail">`로 feature 작성 → `config/backend-screens.ts`에 한 줄 → 목록의 행에서 상세로 가는 링크.
 - [ ] `features/agent-list`에는 목이 없다(백엔드 모드에서만 렌더). 목 모드의 에이전트 목록까지 API 형태로 바꿀지는 `features/agents`를 쓰는 다른 화면(행 동작 다이얼로그 12종 · IP · 계정 등)의 API가 나온 뒤 정한다.
 - [ ] `package.json` name `admin-starter` → `admin-frontend-v2` · README 첫머리를 프로젝트 소개로(단, `readme.test.ts`가 README 내용을 검사하므로 함께 본다).
 - [x] 타입 생성 도입: `openapi-typescript` · `pnpm api:sync`(백엔드 스냅샷 사본 `openapi/admin-api.json` + 출처 커밋 `openapi/source.json`) → `types/api/admin-api.d.ts` 커밋 · `scripts/api-types.test.ts`가 사본과 생성 타입의 어긋남을 잡는다 · 생성물은 `.prettierignore` · eslint 제외. 계획과 달라진 점: 백엔드 레포가 비공개라 CI에서 고정 SHA로 체크아웃하지 않고 사본을 커밋한다.
@@ -87,3 +88,4 @@
 - 2026-12-08 workspace — 커밋·푸시: `xgs-api-v2`는 첫 커밋을 `main`에(`contract-server/` 제외), `admin-frontend-v2`는 브랜치 `feat/session-login`, 워크스페이스는 브랜치 `docs/session-login-alignment`. 프론트·워크스페이스는 PR로 `main`에 합친다.
 - 2026-12-08 admin-frontend-v2 — 결정: 화면은 API 기능을 기준으로 한다. 백엔드 모드에서 API 없는 화면·메뉴·행 동작을 감추고(코드·목은 유지), 에이전트 목록을 `GET /admin/agents` 형태로 새로 만들었다(`features/agent-list`). 로컬에서 백엔드(Docker) + 프론트 백엔드 모드로 로그인 → 에이전트 목록 · 조건 조회 · API 없는 화면 404를 브라우저로 확인. 브랜치 `feat/backend-mode-screens`(미커밋). 다음: 에이전트 상세/계층 · 월렛 조회 시그니처 PR.
 - 2026-12-09 xgs-api-v2 · admin-frontend-v2 — 위 화면 정렬은 머지됐다(프론트 PR #77 · 워크스페이스 PR #5). 첫 시그니처 PR(에이전트 상세 `getAgent`, xgs-api-v2 PR #2)을 머지했고 프론트에서 `pnpm api:sync`로 사본과 타입을 받았다(프론트 PR #78). 다음: "리소스 없음" 오류 코드 확정 → 에이전트 상세 구현 → 상세 화면 열기 · 에이전트 계층 · 월렛 조회 시그니처 PR.
+- 2026-12-09 xgs-api-v2 — 에이전트 상세를 구현해 머지했다(PR #3 · 스냅샷 변경 없음). "리소스 없음"은 확정 없이 스펙대로 404 + `10005`(`NotFoundException`)다. 검증: `gradle build` 통과(Docker JDK 25) · 로컬 DB + 개발용 시드로 200 · 404 · 400 · 401 확인. 다음: 프론트 에이전트 상세 화면 · "리소스 없음" 오류 코드 확정 · 에이전트 계층 · 월렛 조회 시그니처 PR.
