@@ -2,7 +2,7 @@
 
 상태: agreed (C10·C11·C12 확인 대기) · 담당: 계약 TL / 서버 / 프론트 · 마스터플랜: §02 D02·D03·D04·D05·D22 · §03 · §14 C10–C12 · ERD: §02 · §03 · §05 · §07 · §08 · §11
 
-> **2026-12-09**: 월렛 **조회** 시그니처가 Swagger 기준으로 새로 머지됐다(xgs-api-v2 PR #6 — `GET /admin/wallets` · `GET /admin/wallets/{masterId}`, 본문 501). 아래 "계약 변경" 절의 7 오퍼레이션은 만들어지지 않은 계약 레포의 것이라 남아 있지 않다. 지금의 형태와 정할 것은 `0005-two-repo-alignment.md`.
+> **2026-12-09**: 월렛 **조회** 시그니처가 Swagger 기준으로 새로 머지됐다(xgs-api-v2 PR #6 — `GET /admin/wallets` · `GET /admin/wallets/{masterId}`)고 구현도 머지됐다(PR #7 · `domain/wallet`). 쓰기(마스터 생성 · 소속 지정 · 그룹 · 게임사 할당 · 교체 · 여신)는 아직 없다. 아래 "계약 변경" 절의 7 오퍼레이션은 만들어지지 않은 계약 레포의 것이라 남아 있지 않다. 지금의 형태와 정할 것은 `0005-two-repo-alignment.md`.
 >
 > **2026-12-08**: 옛 레포 이름으로 쓰였다(`xsolution-api` = `xgs-api-v2`, `admin-web` = `admin-frontend-v2`). 계약 레포는 만들어지지 않았다. 남은 미완료 항목은 `0005-two-repo-alignment.md`에서 이어간다 — 아래 "프론트" 절의 완료 표시는 이 워크스페이스에 없는 코드(`admin-web`)에 대한 것이다.
 

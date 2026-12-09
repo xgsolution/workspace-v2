@@ -39,7 +39,7 @@ admin-frontend-v2
 
 ## 스펙이 지켜야 하는 것 (스냅샷을 읽는 테스트로 강제)
 손으로 쓴 YAML의 검증기가 하던 일을, 생성된 스냅샷을 읽는 테스트가 대신한다.
-- 금액 필드는 `type: string`(십진, 소수 8자리). `number`가 나오면 실패 — DTO에서 `Money`/`String`으로 선언한다.
+- 금액 필드는 `type: string`(십진, 소수 최대 8자리). 값은 `Money.toWire()`로 만든다 — 뒤쪽 0을 뗀 문자열이다(`"1250000.5"`. 월렛 조회가 첫 사례이고 표현은 확인 대기 — 0005). `number`가 나오면 실패 — DTO에서 `Money`/`String`으로 선언한다.
 - 시각은 `string` + `format: date-time`(UTC `Z`).
 - 모든 쓰기 오퍼레이션에 `X-Idempotency-Key` 헤더 파라미터.
 - 관리자 오퍼레이션마다 권한 코드(`@RequiresPermission` → `x-permission` 확장). `/admin/auth/**`만 예외. 프론트는 백엔드 모드에서 이 코드로 메뉴와 화면을 연다(`config/backend-screens.ts`의 화면 → 코드). 화면 권한 키(`lib/permissions.ts`)는 목 모드에만 쓴다.
@@ -53,7 +53,7 @@ admin-frontend-v2
 - `xgs-api-v2`의 `openapi/admin-api.json`을 **사본으로 받아**(`admin-frontend-v2/openapi/admin-api.json` + 출처 커밋 `openapi/source.json`) 타입을 생성하고, 사본과 생성물을 함께 커밋한다. 명령은 `pnpm api:sync`(옆 폴더 `../xgs-api-v2`를 읽는다 — 커밋되지 않은 스냅샷은 받지 않는다).
 - 백엔드 레포가 비공개라 프론트 CI는 백엔드를 읽지 못한다. 그래서 CI는 사본에서 타입을 다시 만들어 커밋된 타입과 비교한다(`scripts/api-types.test.ts`). **사본이 백엔드의 최신 스냅샷과 같은지는 CI가 보지 않는다** — 시그니처 PR이 머지되면 프론트에서 `pnpm api:sync`를 돌려 올린다.
 - 코드에서는 `lib/api-types.ts`의 `ApiSchema<"이름">`으로 꺼낸다. 사본과 생성 타입은 손으로 고치지 않는다.
-- **화면은 API 기능을 따른다(2026-12-08 결정).** 백엔드 모드(`API_BASE_URL` 있음)에서는 스냅샷에 API가 있는 화면만 열린다 — 목록은 `config/backend-screens.ts` 한 곳이고, 나머지 화면은 메뉴에서 빠지고 주소로 들어가도 404 안내로 간다. 화면의 열·조회 조건·행 동작은 API가 주는 것만 쓴다. 지금 열린 화면은 에이전트 목록 · 계층(`/agent/list/tree`) · 상세(`/agent/list/{agentId}`)다 — 셋 다 `features/agent-list`. 스냅샷에 시그니처만 있는 오퍼레이션(백엔드가 아직 501)의 화면은 타입만 받아 두고, 백엔드 구현이 머지된 뒤에 연다 — 지금 그런 오퍼레이션은 월렛 조회 둘(`listWalletMasters` · `getWalletMaster`)이다. 목이 없는 화면(에이전트 계층 · 상세)은 목 모드에서 열리지 않는다. 목 모드에서는 모든 화면이 그대로 열린다.
+- **화면은 API 기능을 따른다(2026-12-08 결정).** 백엔드 모드(`API_BASE_URL` 있음)에서는 스냅샷에 API가 있는 화면만 열린다 — 목록은 `config/backend-screens.ts` 한 곳이고, 나머지 화면은 메뉴에서 빠지고 주소로 들어가도 404 안내로 간다. 화면의 열·조회 조건·행 동작은 API가 주는 것만 쓴다. 지금 열린 화면은 에이전트 목록 · 계층(`/agent/list/tree`) · 상세(`/agent/list/{agentId}`)다 — 셋 다 `features/agent-list`. 스냅샷에 시그니처만 있는 오퍼레이션(백엔드가 아직 501)의 화면은 타입만 받아 두고, 백엔드 구현이 머지된 뒤에 연다 — 지금 그런 오퍼레이션은 없다. 목이 없는 화면(에이전트 계층 · 상세)은 목 모드에서 열리지 않는다. 목 모드에서는 모든 화면이 그대로 열린다.
 - 현재 화면(레거시 v1 형태 · `number` 금액 · page/pageSize)은 **해당 영역의 Swagger가 나오는 순서대로** feature 단위로 옮긴다. 바꾸는 층은 `features/*/{schema,api,list-params,mock-db}.ts`와 `lib/api-client.ts` · `lib/server-api.ts`이고 화면 컴포넌트는 가능한 한 유지한다.
 - 목은 지우지 않는다. 목 응답은 생성 타입을 만족해야 한다(타입 검사가 잡는다).
 - 프론트가 필요한 필드가 Swagger에 없으면 목을 고쳐서 넘어가지 않고 `xgs-api-v2`에 이슈/시그니처 PR을 올린다. 🔴 가장 위험한 신호: "목을 우리 편하게 고쳤다".
