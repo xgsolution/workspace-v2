@@ -23,7 +23,7 @@ admin-frontend-v2 ── HTTP ──▶ app-admin-api      (연동 전에는 Nex
 `docs/reference/`(마스터플랜·ERD)와 계획서 0001–0004는 **3-레포 설계**(`xsolution-contract` · `xsolution-api` · `admin-web`)를 전제로 쓰였다. 실제는 2-레포다.
 - 이름 대응: `xsolution-api` → `xgs-api-v2`, `admin-web` → `admin-frontend-v2`. 코드 안의 패키지 `com.xsolution`, DB 이름 `xsolution`은 그대로다.
 - **계약의 원천은 백엔드 Swagger다(2026-12-08 결정).** 컨트롤러 + DTO → `xgs-api-v2/openapi/*.json` 스냅샷(`./gradlew updateOpenApi`, 빌드가 불일치를 잡는다) → 프론트가 사본을 받아 타입 생성(`pnpm api:sync`). 원 설계의 계약 레포·손으로 쓴 YAML·`contract-server` 생성 방식은 폐기했다 → `docs/api-contract.md`.
-- 프론트는 계획서 0004(BFF · 커서 · 십진 문자열)대로 지어지지 않았다. 스타터킷 위에 레거시 v1 화면을 옮기는 중이며 금액 `number` · page/pageSize 를 쓴다. 백엔드와 실제로 이어진 것은 **세션 로그인 · `/api` 프록시 · 에이전트 목록 · 계층 · 상세 · 에이전트 월렛(마스터 목록 · 상세 — 금액을 십진 문자열로 다루는 첫 화면) · 게임사 목록 · 상세 · 게임 목록**이고, 나머지 화면의 API 형태는 아직 목 기준이다.
+- 프론트는 계획서 0004(BFF · 커서 · 십진 문자열)대로 지어지지 않았다. 스타터킷 위에 레거시 v1 화면을 옮기는 중이며 금액 `number` · page/pageSize 를 쓴다. 백엔드와 실제로 이어진 것은 **세션 로그인 · `/api` 프록시 · 에이전트 목록 · 계층 · 상세 · 에이전트 월렛(마스터 목록 · 상세 — 금액을 십진 문자열로 다루는 첫 화면) · 게임사 목록 · 상세 · 게임 목록 · 회원 목록 · 상세**이고, 나머지 화면의 API 형태는 아직 목 기준이다.
 - **화면은 API 기능을 따른다(2026-12-08 결정).** 백엔드 모드에서는 백엔드 API가 있는 화면만 열린다(`admin-frontend-v2/config/backend-screens.ts`). API가 없는 화면·메뉴·행 동작은 감추고, 코드와 목은 지우지 않아 목 모드에서는 그대로 보인다. 화면은 시그니처 PR이 머지되는 순서대로 하나씩 연다.
 - 정렬 작업의 전체 목록과 결정 대기 항목은 **`docs/plans/0005-two-repo-alignment.md`**. 설계 의도는 참조 문서를, 현재 상태는 0005와 각 레포 CLAUDE.md를 믿는다.
 
