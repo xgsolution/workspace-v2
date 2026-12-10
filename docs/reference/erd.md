@@ -1294,7 +1294,7 @@ erDiagram
   }
   admin_role {
     text role_code PK
-    text scope "PLATFORM|AGENT"
+    text scope "NOT NULL · PLATFORM|AGENT (V0014) · 운영자 로그인은 PLATFORM만 읽는다"
     text name
   }
   admin_permission {
