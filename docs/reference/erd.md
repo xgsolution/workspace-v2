@@ -1321,7 +1321,7 @@ erDiagram
     text actor_type "ADMIN|AGENT_ADMIN|SYSTEM"
     bigint actor_id
     text crud "CREATE|READ|UPDATE|DELETE · 인터셉터가 HTTP 메서드에서"
-    text action "AGENT_SUSPEND|TZ_CHANGE|WALLET_MASTER_CREATE|WALLET_MEMBER_SET|GROUP_REPLACE|CHARGE_EXECUTE|… · 엔드포인트의 액션 코드 · 지금은 채우지 않는다(NULL) — 미정"
+    text action "AGENT_SUSPEND|TZ_CHANGE|WALLET_MASTER_CREATE|WALLET_MEMBER_SET|GROUP_REPLACE|CHARGE_EXECUTE|… · 엔드포인트의 액션 코드 · 쓰지 않는다(NULL) — endpoint로 구분"
     text endpoint "METHOD /path · 권한 코드와 같은 식별자"
     text target_type
     bigint target_id "목록 조회는 NULL"
@@ -1350,9 +1350,9 @@ erDiagram
 - 세션은 DB가 아니라 **Redis**(HttpOnly·Secure·SameSite=Lax 쿠키의 서버 측 상태). 로컬 캐시 금지 원칙과 프로세스 2개 구조 때문.
 - `audit_log`는 **append-only** — UPDATE·DELETE 권한을 앱 계정에서 뺀다(트리거가 아니라 GRANT로).
 - **모든 관리자 CRUD를 기록한다.** 기록 주체는 관리자 API의 인터셉터 하나 — 쓰기(C·U·D)는 핸들러가 돌려주는 before/after를 같은 DB 트랜잭션에 넣고(기록 실패 = 요청 실패), 읽기(R)는 응답 뒤 비동기로 조회 조건만 남긴다(응답 본문은 저장하지 않는다). 대상 식별자가 없는 목록 조회는 `target_id NULL`. 권한 거부(`DENIED`)와 실패(`FAILED`)도 행이 된다. 기록 대상에서 빼는 엔드포인트는 없다 — 헬스체크·정적 자원은 관리자 API 밖이다. 비밀번호·토큰·API 키는 `request`에 넣기 전 마스킹(CI 검사).
-  - **현재 구현과 다름 · 미정(2026-12-11 · 계획서 0006 결정 6).** 지금은 쓰기도 인터셉터가 **응답 뒤에** 따로 기록한다 — 같은 트랜잭션이 아니어서 쓰기는 성공하고 감사 로그만 실패할 수 있다(오류 로그로 드러난다). 돈이 움직이지 않는 월렛 쓰기에서 정한 방식이고, 충전처럼 돈이 움직이는 쓰기(계획서 0002)에서 위 원칙대로 같은 트랜잭션에 넣을지 정한다.
+  - **결정(2026-12-11 · 계획서 0006): 돈이 움직이지 않는 쓰기(월렛 설정)는 인터셉터가 응답 뒤에 따로 기록한다** — 같은 트랜잭션이 아니어서 쓰기는 성공하고 감사 로그만 실패할 수 있다(오류 로그로 드러난다). 위 원칙(같은 트랜잭션 · 기록 실패 = 요청 실패)을 돈이 움직이는 쓰기에 적용할지는 충전(계획서 0002)에서 정한다.
   - `outcome`은 응답 상태로 정한다 — 401·403 = `DENIED`, 그 밖의 4xx·5xx = `FAILED`, 나머지 = `SUCCESS`. 멱등 키로 **재생된 요청은 행을 남기지 않는다**(실행되지 않았으므로).
-  - **`action`은 지금 채우지 않는다(NULL) · 미정.** 무엇을 했는지는 `endpoint`(메서드 + 경로 패턴)와 `crud`로 구분한다. 액션 코드를 채울지, 열을 쓰지 않는 것으로 할지 정한다.
+  - **결정(2026-12-11 · 계획서 0006): `action`은 쓰지 않는다(NULL).** 무엇을 했는지는 `endpoint`(메서드 + 경로 패턴)와 `crud`로 구분한다. 열은 그대로 둔다 — 필요해지면 그때 채운다.
 - 용량: 관리자 트래픽은 콜백과 자릿수가 다르다(하루 수만 행). 월 파티션, 삭제 없음(§00 보존). 조회 인덱스는 `(actor_id, created_at)`·`(target_type, target_id, created_at)`.
 - 비활성화·해제·타임존 변경·정산 확정은 `reason NOT NULL`을 API가 강제한다. 월렛에서는 **소속 해제 · 게임사 할당 해제 · 여신 유형 변경(선불 ↔ 후불)**이 필수이고, 생성류(마스터 · 그룹 · 소속 추가 · 게임사 할당 · 여신 최초 등록)는 선택이다(계획서 0006 결정 5).
 
@@ -1451,7 +1451,7 @@ DB는 기록하고, Redis는 판정한다. 아래 여덟 패턴이 전부이고 
 | aseq:{자산키} | bigint | 자산별 `asset_seq` 발급. 잔액 갱신 Lua 안에서 INCR — 전·후 잔액과 순번을 한 번에 돌려준다 | asset_log.asset_seq 최대값 |
 | goff:{agent} | SET of game_id | 에이전트별 OFF 게임. DEBIT·실행 게이트가 `SISMEMBER` 1회. 전역 OFF(`game.enabled=false`·`launchable=false`)는 `game:off` 집합 | agent_game_disabled · game |
 | sess:{token} | 세션 상태 · terminated 표식 | 관리자 세션과 게임 세션. 프로세스 2개가 공유. 종료된 게임 세션의 DEBIT는 여기서 먼저 걸린다 | game_session.terminated_at |
-| idem:{scope} | 응답 스냅샷 · 성공(2xx)만 · TTL 24h (처리 중 표시는 5분) | 멱등 키 단기 캐시. 관리자 쓰기의 `scope`는 관리자 + 메서드 + 경로 + 키다. 콜백의 최종 판정은 `game_txn_dedup` PK, 관리자 쓰기는 요청 테이블 unique. **현재 구현과 다름 · 미정(2026-12-11 · 계획서 0006):** 월렛 쓰기에는 요청 테이블이 없어 Redis가 유일한 판정이다 — Redis가 비면 24시간 안의 재시도가 다시 실행된다 | game_txn_dedup · charge_request 등 (월렛 쓰기는 없음) |
+| idem:{scope} | 응답 스냅샷 · 성공(2xx)만 · TTL 24h (처리 중 표시는 5분) | 멱등 키 단기 캐시. 관리자 쓰기의 `scope`는 관리자 + 메서드 + 경로 + 키다. 콜백의 최종 판정은 `game_txn_dedup` PK, 관리자 쓰기는 요청 테이블 unique. **결정(2026-12-11 · 계획서 0006): 요청 테이블이 없는 쓰기(월렛 설정)는 Redis가 유일한 판정이다** — Redis가 비면 24시간 안의 재시도가 다시 실행될 수 있고(그룹 만들기는 중복 그룹), 운영자 화면의 설정 쓰기라 받아들인다. 돈이 움직이는 쓰기는 요청 테이블 unique를 둔다 | game_txn_dedup · charge_request 등 (월렛 쓰기는 없음) |
 
 > **여신 노출 카운터는 없다.** 후불은 판정을 하지 않으므로(D05) 실시간 카운터를 유지할 이유가 없다. 노출액은 `wallet_currency`에서 **마스터 단위**로 집계하고 `exposure_snapshot`에 일 1회 남긴다.
 
