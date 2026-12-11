@@ -1,0 +1,106 @@
+# 0007 — 충전 (요청 → 실행 → 입금 확인 → 회수 · 원장 쓰기 경로의 첫 사용처)
+
+상태: draft(결정 1~9는 제안 — 확정 전) · 담당: 계약 / 서버 / 프론트 (미정) · 마스터플랜: §02 D20·D21·D22 · §09 G5 · ERD: §05(자산 로그) · §07(충전) · §09(감사) · §11(Redis) · 앞선 계획서: 0002(충전 — 이 계획서가 대체) · 0003(월렛 설계) · 0006(쓰기 공통 장치)
+
+## 목적 (두 문장)
+운영자가 에이전트의 월렛 그룹에 충전을 요청 · 실행 · 반려 · 취소하고, 입금을 확인하고, 실행한 충전을 회수할 수 있게 한다(두 상태 축 — D21). **잔액을 움직이는 첫 기능**이라서 `asset_log` 쓰기 경로의 최소판을 이 기능에서 함께 세운다.
+
+## 지금 상태 (2026-12-11 코드 확인)
+- **스키마는 있다.** `charge_request`(두 상태 축 · 요율/입금액 스냅샷 · `idempotency_key` UNIQUE) · `charge_recall` · `asset_log`(전·후 잔액 · `asset_seq` · 일 파티션) · `wallet_currency`(잔액 · `last_log_id`). 부분 인덱스 `charge_request_receivable_ix`(CHARGED)도 있다.
+- **코드는 없다.** `ChargeController`는 오퍼레이션이 없는 자리 표시자다. `asset_log`에 쓰는 코드 · 통화 행을 만드는 코드 · Redis `wal:` 갱신은 어디에도 없다 — 통화 잔액은 조회만 한다(`WalletRepository`).
+- 권한 코드는 있다: `CHARGE_READ` · `CHARGE_REQUEST` · `CHARGE_EXECUTE` · `CHARGE_RECALL` · `PAYMENT_CONFIRM`. `SUPER`는 전부, `OPERATOR`는 `CHARGE_REQUEST`만 빼고 전부, `VIEWER`는 `CHARGE_READ`를 갖는다. **`CHARGE_REQUEST`는 `SUPER`와 에이전트 쪽 역할 `AGENT_ADMIN`만 갖는다.**
+- **에이전트 쪽 관리자 로그인은 없다**(0005). `AGENT_ADMIN` 역할은 운영자 로그인에서 읽히지 않는다(V0014).
+- 쓰기 공통 장치는 있다(0006): 멱등 키 재생(Redis `idem:{scope}` · 성공만 24h) · 업무 규칙 위반 `422` + `rule` · 사유 · 감사 로그 DB 기록(응답 뒤).
+- 프론트에 충전 · 미수금 feature는 없다. 포인트 화면 둘(`point-management` · `account-points`)은 레거시 개념의 목 화면이고 이 계획서와 무관하다.
+- 0002의 "프론트" 완료 표시는 이 워크스페이스에 없는 코드에 대한 것이다. 0002의 "계약 변경"은 만들어지지 않은 계약 레포의 것이다.
+
+## 결정 (제안 — 이 PR에서 확정한다)
+1. **1차는 운영자가 에이전트를 지정해 요청한다.** 에이전트 쪽 관리자 로그인(자기 에이전트만 보는 세션)은 별도 계획서로 뺀다 — 로그인을 먼저 지으면 충전이 그만큼 밀린다. 그동안 `requested_by` · `cancelled_by`에는 운영자(`admin_user`)의 ID가 들어간다. 에이전트 쪽 로그인이 생기면 "누구의 ID인지"를 구분할 열이 필요하다(그때의 마이그레이션).
+   - **함께 정할 것: `CHARGE_REQUEST`를 `OPERATOR`에게 줄지.** 지금은 `SUPER`만 요청 · 취소할 수 있다. 제안: 준다(마이그레이션 한 줄) — 실행은 하는데 요청은 못 하는 운영 담당자는 쓸모가 없다.
+2. **세 단계로 나눈다.** 단계마다 시그니처 PR → 구현 → 화면.
+   - ① **요청 · 목록 · 상세 · 취소 · 반려** — 잔액이 움직이지 않는다. `charge_request` 행만 쓴다.
+   - ② **실행 · 입금 확인** — 원장 쓰기 경로의 최소판(결정 3)을 여기서 만든다.
+   - ③ **회수 · 미수금** — `charge_recall` + `CHARGE_RECALL` 줄, 미수금 합계.
+3. **원장 쓰기 경로의 최소판을 충전 실행에서 짓는다**(`domain/ledger` — R3 원장 코어의 첫 조각).
+   - 한 DB 트랜잭션에서: `wallet_currency` 행을 `FOR UPDATE`로 잡는다(없으면 만든다 — "통화는 첫 충전이 만든다" D22) → `asset_log` 한 줄(`asset_kind = WALLET` · 전·후 잔액 · `asset_seq` · `ref_type` · `ref_id` · `agent_id` = 요청의 에이전트) → `wallet_currency.balance` · `last_log_id` 갱신 → `charge_request` 상태 전이.
+   - **Redis Lua 판정은 넣지 않는다.** 잔액을 바꾸는 경로가 이것 하나뿐인 동안은 행 잠금으로 충분하다. 콜백이 생기는 R3 본편에서 Redis `wal:{walletCurrencyId}`를 판정의 앞단으로 세우고, 그때 이 경로가 Redis도 함께 갱신하게 고친다(Redis는 DB에서 재구성 가능 — ERD §11).
+   - **정할 것(서버 2단계): `asset_seq`를 어디서 얻나.** 설계는 Redis `aseq:`다. 제안: `wallet_currency`에 `last_asset_seq` 열을 더해(V0015) 행 잠금 아래에서 +1 한다 — `asset_log`가 일 파티션이라 "마지막 줄"을 찾아 읽는 것은 비싸다.
+4. **멱등의 최종 판정은 DB다**(ERD §11 원칙대로 — 0006에서 넘긴 것).
+   - 요청 생성: `charge_request.idempotency_key` UNIQUE. 같은 키가 다시 오면 처음 만든 행을 돌려준다.
+   - 실행 · 취소 · 반려 · 입금 확인: 상태 전이가 한 번만 되도록 행 잠금 + 상태 검사로 막는다(REQUESTED에서만 · PENDING에서만). 두 번째 요청은 Redis 재생이 없어도 `422`로 거절된다.
+   - 회수: 상태만으로는 두 번 실행을 막을 수 없다(부분 회수는 여러 번이 정상). `charge_recall`에 `idempotency_key` UNIQUE 열을 더한다(V0015).
+   - Redis `idem:{scope}` 재생은 그 앞의 빠른 길로 그대로 둔다.
+5. **감사 로그 — 돈이 움직이는 쓰기(실행 · 회수)는 같은 트랜잭션에 넣는다**(ERD §09 원칙대로 — 0006에서 넘긴 것). 서비스가 트랜잭션 안에서 `audit_log` 행을 쓰고, 인터셉터는 그 요청을 다시 쓰지 않는다(요청 속성으로 "이미 썼다"를 알린다). 기록 실패 = 요청 실패. 요청 · 취소 · 반려 · 입금 확인은 0006처럼 응답 뒤에 쓴다.
+6. **목록은 page 방식이다**(`{ items, total, page, pageSize }`). 0002는 커서로 적었지만 충전은 대용량 목록이 아니다(하루 수백 건 수준).
+7. **요율 산식은 가정대로 간다 — `payment_amount = point_amount × charge_rate_snapshot`**(100,000 포인트 · 0.10 → 10,000). C10의 답이 아직 없다. 계산은 한 곳(`domain`의 메서드 하나)에 두어 답이 달라지면 그 한 줄만 고친다. 이미 저장된 요청의 스냅샷은 바꾸지 않는다.
+8. **상태 전이와 오류**(ERD §07 그대로)
+   - 실행 · 취소 · 반려는 `REQUESTED`에서만. 입금 확인은 `PENDING`에서만이고 실행 축과 독립이다(결제 전 실행 가능 · 실행 전 입금 확인 가능). 회수는 `CHARGED`에서만, `Σ 회수액 ≤ point_amount`, 전액이면 `RECALLED`.
+   - 전이할 수 없는 상태 · 한도 초과는 `422` + `10005` + `rule`. 선불 마스터의 회수가 잔액을 넘으면 `402` + `10014`. 비활성 에이전트에 대한 요청 · 실행은 `403` + `10015`(회수 · 입금 확인 · 취소 · 반려는 막지 않는다 — 정리할 수 있어야 한다).
+   - 사유 필수: **반려 · 회수**. 취소 · 실행 · 입금 확인은 메모가 선택이다.
+9. **요청의 규칙** — 그룹은 그 에이전트가 소속된 마스터의 살아 있는 그룹이어야 한다(미소속 에이전트는 요청할 수 없다). 통화는 `currency` 테이블에 있어야 한다. 포인트는 0보다 큰 십진 문자열(`^\d{1,16}(\.\d{1,8})?$`). 여신 정책(`wallet_credit`)이 없는 통화도 충전할 수 있다 — 여신은 판정 규칙이지 충전의 전제가 아니다.
+
+### 오퍼레이션 (제안 — 형태는 단계별 시그니처 PR에서 다듬는다)
+| 단계 | operationId | 메서드 · 경로 | 권한 | 본문 · 조건 |
+|---|---|---|---|---|
+| ① | `listCharges` | `GET /admin/charges` | `CHARGE_READ` | `agentId?` · `masterId?` · `chargeStatus?` · `paymentStatus?` · `currency?` · 요청 일시 범위 · `page` · `pageSize` |
+| ① | `getCharge` | `GET /admin/charges/{chargeId}` | `CHARGE_READ` | 회수 이력 포함 |
+| ① | `createCharge` | `POST /admin/charges` | `CHARGE_REQUEST` | `agentId` · `walletGroupId` · `currency` · `pointAmount` · `requesterMemo?` · `dueAt?` |
+| ① | `cancelCharge` | `POST /admin/charges/{chargeId}/cancel` | `CHARGE_REQUEST` | `reason?` |
+| ① | `rejectCharge` | `POST /admin/charges/{chargeId}/reject` | `CHARGE_EXECUTE` | `reason` |
+| ② | `executeCharge` | `POST /admin/charges/{chargeId}/execute` | `CHARGE_EXECUTE` | `operatorMemo?` |
+| ② | `confirmChargePayment` | `POST /admin/charges/{chargeId}/payment` | `PAYMENT_CONFIRM` | `paymentMemo?` |
+| ③ | `recallCharge` | `POST /admin/charges/{chargeId}/recalls` | `CHARGE_RECALL` | `amount` · `reason` · `memo?` |
+| ③ | `listReceivables` | `GET /admin/receivables` | `CHARGE_READ` | 에이전트 · 통화별 미수금 합계(서버 계산) |
+
+쓰기의 응답은 바뀐 충전 한 건(`ChargeDetail`)이다(0006 결정 9와 같은 이유). 생성은 `201`, 나머지는 `200`. 금액 · 요율은 십진 문자열, 일시는 UTC.
+
+### 규칙 코드 (422의 `rule` — 제안 · 시그니처 PR에서 확정하면 바꾸지 않는다)
+| 오퍼레이션 | rule | 뜻 |
+|---|---|---|
+| `createCharge` | `CHARGE_AGENT_NO_MASTER` | 에이전트가 마스터에 소속돼 있지 않다 |
+| | `CHARGE_GROUP_NOT_IN_MASTER` | 그룹이 그 에이전트의 마스터 것이 아니거나 삭제됐다 |
+| | `CHARGE_CURRENCY_UNKNOWN` | 없는 통화다 |
+| `cancelCharge` · `rejectCharge` · `executeCharge` | `CHARGE_NOT_REQUESTED` | `REQUESTED` 상태가 아니다 |
+| `executeCharge` | `CHARGE_RECEIVABLE_LIMIT` | 미수금 임계를 넘는다(결정 대기 — 아래) |
+| `confirmChargePayment` | `CHARGE_ALREADY_PAID` | 이미 입금 확인됐다 |
+| | `CHARGE_NOT_PAYABLE` | 취소 · 반려된 요청이다 |
+| `recallCharge` | `CHARGE_NOT_CHARGED` | `CHARGED` 상태가 아니다 |
+| | `CHARGE_RECALL_EXCEEDS` | 남은 포인트보다 많이 회수하려 한다 |
+
+## 계약 변경 — xgs-api-v2 시그니처 PR (단계마다 하나)
+- [ ] ① `listCharges` · `getCharge` · `createCharge` · `cancelCharge` · `rejectCharge` — 컨트롤러 메서드(본문 501) · DTO(`ChargeSummary` · `ChargeDetail` · 요청 셋) · `x-permission` · `rule` 목록 · `openapi/admin-api.json` 스냅샷
+- [ ] ② `executeCharge` · `confirmChargePayment`
+- [ ] ③ `recallCharge` · `listReceivables`
+- [ ] 단계마다 프론트 1명 리뷰 → 머지
+
+## 서버 — xgs-api-v2
+- [ ] ① `domain/charge` — `ChargeService`(요청 · 취소 · 반려 · 조회) · `ChargeRepository` · 요청 규칙(결정 9) · 입금액 계산 한 곳(결정 7) · `idempotency_key` UNIQUE로 같은 요청 되돌려주기 · 개발용 시드에 충전 데이터
+- [ ] ① (결정 1을 확정하면) `V0015` — `OPERATOR`에 `CHARGE_REQUEST`
+- [ ] ② `domain/ledger` — 원장 쓰기 최소판(결정 3) · `asset_seq` 발급(정한 방식대로 · 열을 더하면 V0015/V0016) · 통화 행 생성 · 실행의 감사 로그를 같은 트랜잭션에(결정 5) · 인터셉터의 "이미 썼다" 건너뛰기
+- [ ] ② 테스트: 실행 두 번(동시 포함)에 `asset_log` 한 줄 · 전·후 잔액 체인(`balance_after = balance_before + amount`) · `asset_seq` 단조 · 통화 행이 없던 그룹의 첫 충전 · 결제 전 실행 · 실행 전 입금 확인 · 비활성 에이전트 10015 · 감사 기록 실패 시 전체 롤백
+- [ ] ③ 회수(`charge_recall` + `CHARGE_RECALL` 줄 · `recalled_amount` 갱신 · 전액이면 `RECALLED` · 선불 잔액 초과 10014 · 후불 음수 허용 · `idempotency_key` UNIQUE) · 미수금 합계(ERD §07의 식 — `Σ payment_amount × (1 − recalled_amount / point_amount)`, CHARGED ∧ PENDING)
+- [ ] 완료 조건: `./gradlew build` · G5 — 두 축이 독립 전이하고 각각 일시가 남을 것 · 요율 · 입금액 스냅샷 불변 · 충전 실행 이중 0 · 결제 전 실행 가능 · 미수금 정확 집계 · 회수 이력 합 = `recalled_amount`
+
+## 프론트 — admin-frontend-v2
+- [ ] ① `features/charges/{schema,api,queries,mock-db,mock-handlers,write-schema,write-error,permissions}.ts` · `app/api/charges/**` 목 라우트 · 화면: 충전 목록(두 축 필터 · page) · 상세(회수 이력 · 메모) · 요청 대화상자(에이전트 → 그 마스터의 그룹 → 통화 → 포인트, 입금액은 **서버가 계산한 값만** 보여 준다) · 취소 · 반려(사유 필수)
+- [ ] ② 실행 · 입금 확인 버튼(권한 코드별) · 실행 뒤 월렛 상세의 통화 잔액이 바뀌는지(`wallets` 쿼리 무효화)
+- [ ] ③ 회수 대화상자(금액 · 사유 필수 · 10014 안내) · 미수금 화면(서버 합계)
+- [ ] 공통: 쓰기 패턴은 0006 그대로(멱등 키를 ref에 · 성공/4xx에 비움 · `rule`로 문구 고르기 · 금액은 문자열) · `config/backend-screens.ts` · `config/nav.ts` · 사전 5개 언어 · README 테스트 표
+- [ ] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` · 낙관적 업데이트 없음
+
+## 확인이 필요한 것
+- **미수금 임계**(ERD §07 — "CHARGED · PENDING인 순 입금액 합이 임계를 넘으면 새 충전 실행을 막는다", G5 조건). 임계를 저장할 자리가 스키마에 없다. 제안: ③에서 정한다 — 기본은 무제한이라 ① · ②는 막히지 않는다. 단위(에이전트 · 마스터 · 전체)와 저장 위치를 정해야 한다.
+- **C10(요율 산식)** — 답이 없다(결정 7의 가정대로 간다).
+- **`requested_by` · `cancelled_by`가 누구의 ID인가** — 결정 1대로면 운영자다. ERD는 "에이전트 관리자"로 적었다. 에이전트 쪽 로그인을 지을 때 구분 열을 더한다.
+- **취소의 권한.** ERD는 취소를 "요청자"의 일로, 반려를 "운영자"의 일로 나눴다. 운영자가 대신 요청하는 동안은 둘의 차이가 권한 코드(`CHARGE_REQUEST` vs `CHARGE_EXECUTE`)와 기록되는 상태뿐이다.
+- **요청 일시 범위의 타임존.** 공통 규칙은 "날짜 파라미터는 에이전트 타임존"인데 운영자 화면의 목록은 여러 에이전트를 함께 본다. 제안: UTC 일시(`from` · `to`)로 받는다 — ① 시그니처 PR에서 정한다.
+- **그룹 교체와의 관계.** 교체의 선결 조건이 "그 그룹에 `REQUESTED` 요청이 없을 것"이다(ERD §07). 교체는 이 계획서에 없다(R3) — 교체를 지을 때 이 검사를 넣는다.
+- 0006에서 넘어온 것: 프론트 프록시를 지나면 `X-Idempotent-Replay` 헤더가 보이지 않는다 · 감사 `ip`는 프론트 서버 주소다.
+
+## 통합 검증 (상위 폴더)
+- [ ] 화면 조작만으로 요청 → 실행 → 입금 확인 → 부분 회수 → 전액 회수를 한 바퀴. `charge_request` · `charge_recall` · `asset_log` · `wallet_currency.balance` · `audit_log`가 서로 맞는지.
+- [ ] 같은 요청을 두 번 보냈을 때(더블 클릭 · 응답을 잃은 뒤 재시도 · **Redis를 비운 뒤 재시도**) 실행 · 회수가 한 번만 되는지.
+- [ ] 마스터플랜 · ERD · `api-contract.md` · 로드맵 갱신.
+
+## 세션 로그
+- 2026-12-11 workspace — 계획서를 썼다(draft). 0002를 대체한다. 결정 1~9와 "확인이 필요한 것"을 확정해야 ① 시그니처 PR을 시작할 수 있다.
