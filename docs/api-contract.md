@@ -41,10 +41,13 @@ admin-frontend-v2
 손으로 쓴 YAML의 검증기가 하던 일을, 생성된 스냅샷을 읽는 테스트가 대신한다.
 - 금액 필드는 `type: string`(십진, 소수 최대 8자리). 값은 `Money.toWire()`로 만든다 — 뒤쪽 0을 뗀 문자열이다(`"1250000.5"`. 월렛 조회가 첫 사례이고 표현은 확인 대기 — 0005. 게임사 통화의 표현 비율 `wireScale` 같은 비율도 같은 표현이다). 프론트는 이 문자열을 `number`로 바꾸지 않고 적는다(`lib/decimal.ts` — 자릿수만 나누고 소수부는 받은 그대로). `number`가 나오면 실패 — DTO에서 `Money`/`String`으로 선언한다.
 - 시각은 `string` + `format: date-time`(UTC `Z`).
-- 모든 쓰기 오퍼레이션에 `X-Idempotency-Key` 헤더 파라미터.
+- 모든 쓰기 오퍼레이션에 `X-Idempotency-Key` 헤더 파라미터. **키는 재생된다**(xgs-api-v2 `web-common/idempotency`): 범위는 "사람 + 메서드 + 경로 + 키"이고 성공(2xx)한 응답만 24시간 보관한다. 같은 키 + 같은 내용(쿼리 · 본문) → 실행하지 않고 첫 응답 그대로(헤더 `X-Idempotent-Replay: true`). 같은 키 + 다른 내용, 또는 처리 중 → **409 + `10004`**(쓰기 오퍼레이션 전부의 스펙에 실린다). 실패(4xx · 5xx)는 보관하지 않아 같은 키로 고쳐서 다시 보낼 수 있다. 프론트는 폼을 열 때 키를 만들고 그 폼의 재시도에 같은 키를 쓴다.
 - 관리자 오퍼레이션마다 권한 코드(`@RequiresPermission` → `x-permission` 확장). `/admin/auth/**`만 예외. 프론트는 백엔드 모드에서 이 코드로 메뉴와 화면을 연다(`config/backend-screens.ts`의 화면 → 코드). 화면 권한 키(`lib/permissions.ts`)는 목 모드에만 쓴다.
 - `operationId` 고유(`@Operation(operationId = …)`로 명시) · 오류 응답은 공통 스키마 `ErrorResponse`(코드 16종 + correlationId).
 - 없는 리소스(상세 조회의 대상이 없음)는 **404 + `10005`**다(`NotFoundException`). 오류 코드 체계에 "없음"이 회원용 `10001`뿐이라 가장 가까운 코드를 쓴 것이고 **아직 확정 전**이다(`plans/0005`의 "정할 것"). 테스트로 강제하지는 않는다 — 컨트롤러가 `@ApiResponse(responseCode = "404", …)`로 싣는다.
+- 업무 규칙 위반은 **422 + `10005`**이고 어느 규칙인지는 `ErrorResponse.rule`(선택 필드 · 422에만)에 실린다(`RuleViolationException`). 화면은 `message`가 아니라 `rule`로 문구를 고른다 — **한 번 내보낸 규칙 코드는 바꾸지 않는다.** 코드는 그 오퍼레이션의 422 응답 설명에 적는다. 형태가 틀린 입력은 400 + `10013`.
+- 요청 본문의 글자열 자리에 JSON number · boolean을 보내면 400이다(`StrictJsonConfig`). 금액 · 요율은 십진 문자열로만 보낸다.
+- 감사 로그(`audit_log`)에는 관리자 API의 모든 호출이 남는다. `outcome`은 401/403 = `DENIED`, 그 밖의 4xx · 5xx = `FAILED`. 재생된 요청은 남지 않는다.
 - 스키마 속성은 `required`이거나 null을 허용한다. DTO는 record로 쓰고, 값이 없을 수 있는 구성요소에만 `@Nullable`(JSpecify)을 붙인다 — 붙이지 않은 것은 `required`가 되고(프론트 타입 `field: T`), 붙인 것은 타입에 `null`이 더해진다(`field?: T | null`).
 - 아직 검사하지 않는 것: 시각의 `date-time` 형식.
 - 에이전트 대외 API는 고객사가 붙는 인터페이스다. `agent-api.json`의 **파괴적 변경**(필드 삭제 · 타입 변경 · 필수 추가)은 CI에서 별도 경고하고 계획서 없이는 머지하지 않는다.
