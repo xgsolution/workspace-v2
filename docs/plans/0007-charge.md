@@ -1,13 +1,14 @@
 # 0007 — 충전 (요청 → 실행 → 입금 확인 → 회수 · 원장 쓰기 경로의 첫 사용처)
 
-상태: in-progress(결정 1~9 확정 2026-12-11 · ① 시그니처 · ① 서버 · ① 프론트 머지 2026-12-11 — 다음은 ② 시그니처) · 담당: 계약 / 서버 / 프론트 (미정) · 마스터플랜: §02 D20·D21·D22 · §09 G5 · ERD: §05(자산 로그) · §07(충전) · §09(감사) · §11(Redis) · 앞선 계획서: 0002(충전 — 이 계획서가 대체) · 0003(월렛 설계) · 0006(쓰기 공통 장치)
+상태: in-progress(결정 1~9 확정 2026-12-11 · ① 시그니처 · ① 서버 · ① 프론트 머지 2026-12-11 · ② 시그니처 · ② 서버 머지 2026-12-12 — 다음은 ② 프론트) · 담당: 계약 / 서버 / 프론트 (미정) · 마스터플랜: §02 D20·D21·D22 · §09 G5 · ERD: §05(자산 로그) · §07(충전) · §09(감사) · §11(Redis) · 앞선 계획서: 0002(충전 — 이 계획서가 대체) · 0003(월렛 설계) · 0006(쓰기 공통 장치)
 
 ## 목적 (두 문장)
 운영자가 에이전트의 월렛 그룹에 충전을 요청 · 실행 · 반려 · 취소하고, 입금을 확인하고, 실행한 충전을 회수할 수 있게 한다(두 상태 축 — D21). **잔액을 움직이는 첫 기능**이라서 `asset_log` 쓰기 경로의 최소판을 이 기능에서 함께 세운다.
 
 ## 지금 상태 (2026-12-11 코드 확인)
 - **스키마는 있다.** `charge_request`(두 상태 축 · 요율/입금액 스냅샷 · `idempotency_key` UNIQUE) · `charge_recall` · `asset_log`(전·후 잔액 · `asset_seq` · 일 파티션) · `wallet_currency`(잔액 · `last_log_id`). 부분 인덱스 `charge_request_receivable_ix`(CHARGED)도 있다.
-- **(2026-12-11 갱신) ① 단계의 서버는 있다** — 목록 · 상세 · 요청 · 취소 · 반려(`xgs-api-v2` PR #16 시그니처 · PR #17 구현). 아래 "코드는 없다"는 계획서를 쓴 시점의 상태이고, 실행 · 입금 확인 · 회수와 원장 쓰기는 지금도 없다.
+- **(2026-12-11 갱신) ① 단계의 서버는 있다** — 목록 · 상세 · 요청 · 취소 · 반려(`xgs-api-v2` PR #16 시그니처 · PR #17 구현). 아래 "코드는 없다"는 계획서를 쓴 시점의 상태다.
+- **(2026-12-12 갱신) ② 단계의 서버도 있다** — 실행 · 입금 확인과 원장 쓰기 최소판 `domain/ledger`(`xgs-api-v2` PR #18 시그니처 · PR #19 구현 · V0016). 통화 행을 만드는 코드와 `asset_log`에 쓰는 코드가 생겼다. 회수 · 미수금과 Redis `wal:` 갱신은 지금도 없다.
 - **코드는 없다.** `ChargeController`는 오퍼레이션이 없는 자리 표시자다. `asset_log`에 쓰는 코드 · 통화 행을 만드는 코드 · Redis `wal:` 갱신은 어디에도 없다 — 통화 잔액은 조회만 한다(`WalletRepository`).
 - 권한 코드는 있다: `CHARGE_READ` · `CHARGE_REQUEST` · `CHARGE_EXECUTE` · `CHARGE_RECALL` · `PAYMENT_CONFIRM`. `SUPER`는 전부, `OPERATOR`는 `CHARGE_REQUEST`만 빼고 전부, `VIEWER`는 `CHARGE_READ`를 갖는다. **`CHARGE_REQUEST`는 `SUPER`와 에이전트 쪽 역할 `AGENT_ADMIN`만 갖는다.**
 - **에이전트 쪽 관리자 로그인은 없다**(0005). `AGENT_ADMIN` 역할은 운영자 로그인에서 읽히지 않는다(V0014).
@@ -71,15 +72,15 @@
 
 ## 계약 변경 — xgs-api-v2 시그니처 PR (단계마다 하나)
 - [x] ① `listCharges` · `getCharge` · `createCharge` · `cancelCharge` · `rejectCharge` — 컨트롤러 메서드(본문 501) · DTO(`ChargeSummary` · `ChargeDetail` · 요청 셋) · `x-permission` · `rule` 목록 · `openapi/admin-api.json` 스냅샷
-- [ ] ② `executeCharge` · `confirmChargePayment`
+- [x] ② (PR #18 · 2026-12-12) `executeCharge` · `confirmChargePayment` — 본문은 메모 하나씩(`ExecuteChargeRequest` · `ConfirmChargePaymentRequest`), 응답은 `ChargeDetail` 그대로. 규칙 코드 `CHARGE_ALREADY_PAID` · `CHARGE_NOT_PAYABLE`을 더했다
 - [ ] ③ `recallCharge` · `listReceivables`
 - [ ] 단계마다 프론트 1명 리뷰 → 머지
 
 ## 서버 — xgs-api-v2
 - [x] ① `domain/charge` — `ChargeService`(요청 · 취소 · 반려 · 조회) · `ChargeRepository` · 요청 규칙(결정 9) · 입금액 계산 한 곳(결정 7) · `idempotency_key` UNIQUE로 같은 요청 되돌려주기 · 개발용 시드에 충전 데이터
 - [x] ① `V0015` — `OPERATOR`에 `CHARGE_REQUEST`(결정 1)
-- [ ] ② `domain/ledger` — 원장 쓰기 최소판(결정 3) · 마이그레이션 — `wallet_currency.last_asset_seq`(기존 행은 0) · `asset_seq` 발급 · 통화 행 생성 · 실행의 감사 로그를 같은 트랜잭션에(결정 5) · 인터셉터의 "이미 썼다" 건너뛰기
-- [ ] ② 테스트: 실행 두 번(동시 포함)에 `asset_log` 한 줄 · 전·후 잔액 체인(`balance_after = balance_before + amount`) · `asset_seq` 단조 · 통화 행이 없던 그룹의 첫 충전 · 결제 전 실행 · 실행 전 입금 확인 · 비활성 에이전트 10015 · 감사 기록 실패 시 전체 롤백
+- [x] ② (PR #19 · V0016 · 2026-12-12) `domain/ledger` — 원장 쓰기 최소판(결정 3) · 마이그레이션 — `wallet_currency.last_asset_seq`(기존 행은 0) · `asset_seq` 발급 · 통화 행 생성 · 실행의 감사 로그를 같은 트랜잭션에(결정 5) · 인터셉터의 "이미 썼다" 건너뛰기
+- [x] ② (PR #19 — 단위 테스트 + 로컬 DB에 실제 요청) 테스트: 실행 두 번(동시 포함)에 `asset_log` 한 줄 · 전·후 잔액 체인(`balance_after = balance_before + amount`) · `asset_seq` 단조 · 통화 행이 없던 그룹의 첫 충전 · 결제 전 실행 · 실행 전 입금 확인 · 비활성 에이전트 10015 · 감사 기록 실패 시 전체 롤백
 - [ ] ③ 마이그레이션 — `charge_recall.idempotency_key` UNIQUE · 회수(`charge_recall` + `CHARGE_RECALL` 줄 · `recalled_amount` 갱신 · 전액이면 `RECALLED` · 선불 잔액 초과 10014 · 후불 음수 허용 · `idempotency_key` UNIQUE) · 미수금 합계(ERD §07의 식 — `Σ payment_amount × (1 − recalled_amount / point_amount)`, CHARGED ∧ PENDING)
 - [ ] 완료 조건: `./gradlew build` · G5 — 두 축이 독립 전이하고 각각 일시가 남을 것 · 요율 · 입금액 스냅샷 불변 · 충전 실행 이중 0 · 결제 전 실행 가능 · 미수금 정확 집계 · 회수 이력 합 = `recalled_amount`
 
@@ -99,6 +100,10 @@
 - **비활성 마스터의 충전 요청.** ① 서버는 비활성 **에이전트**만 막는다(403 + 10015). 마스터가 비활성일 때의 규칙은 정한 것이 없어 막지 않는다 — 막기로 하면 새 `rule` 코드가 필요하다(시그니처 변경).
 - **DB 판정으로 돌아온 재시도의 표시.** Redis의 응답 재생이 비어 DB가 같은 요청을 되돌려줄 때는 `X-Idempotent-Replay` 헤더가 붙지 않고 상태는 201이다(본문은 처음과 같다). 화면은 이 헤더를 쓰지 않는다.
 - **그룹 교체와의 관계.** 교체의 선결 조건이 "그 그룹에 `REQUESTED` 요청이 없을 것"이다(ERD §07). 교체는 이 계획서에 없다(R3) — 교체를 지을 때 이 검사를 넣는다.
+- **입금 확인의 거절 순서.** ② 서버는 이미 확인된 것을 먼저 알린다 — 취소 · 반려된 요청이어도 `PAID`면 `CHARGE_ALREADY_PAID`이고, `PENDING`일 때만 `CHARGE_NOT_PAYABLE`이다. 회수된(`RECALLED`) 충전의 입금 확인은 된다.
+- **교체되어 없어진 그룹의 요청을 실행하면 500이다.** 계약에 규칙 코드가 없다. 교체의 선결 조건(아래 "그룹 교체와의 관계")이 지켜지면 일어나지 않는 상태라 불변식 위반으로 다뤘다 — 교체를 지을 때 다시 본다.
+- **개발용 시드의 잔액에는 `asset_log` 줄이 없다.** 순번이 0에서 시작하므로 시드 잔액은 원장으로 설명되지 않는다(잔액 = 마지막 줄의 뒤 잔액이라는 검사는 첫 충전 뒤부터 맞는다). 시드에 기초 줄을 넣을지는 정하지 않았다.
+- **원장은 잔액의 부호를 판정하지 않는다.** 넣는 줄(충전)만 있어서다. 빼는 줄(③ 회수 · 뒤의 베팅)이 생길 때 선불의 잔액 ≥ 0을 원장에서 판정한다.
 - **요청 대화상자의 선택 UI.** 계획은 "에이전트 → 그 마스터의 그룹 → 통화"를 차례로 고르는 것이었는데 ① 프론트는 ID 와 통화 코드를 글자로 받는다 — 목 모드에 백엔드 형태의 에이전트 한 건 조회가 없어서다(`features/agent-list` 는 목이 없다). 고르게 하려면 에이전트 조회의 목을 먼저 짓거나 백엔드 모드에서만 고르게 해야 한다. 틀린 조합은 서버가 규칙 코드로 거절하고 화면이 그 입력 아래에 적으므로 기능은 된다 — 후속으로 둔다.
 - **입금 기한의 입력.** ① 프론트는 `YYYY-MM-DD HH:mm` 글자를 UTC 로 읽는다. 날짜 선택 UI 와 에이전트 타임존 해석은 정하지 않았다.
 - 0006에서 넘어온 것: 프론트 프록시를 지나면 `X-Idempotent-Replay` 헤더가 보이지 않는다 · 감사 `ip`는 프론트 서버 주소다.
@@ -114,3 +119,5 @@
 - 2026-12-11 xgs-api-v2 — ① 시그니처 머지(PR #16). 계획과 달라진 것: 본문이 가리키는 에이전트 · 그룹 · 통화가 없으면 422가 아니라 404다(월렛 쓰기와 같게 — `CHARGE_CURRENCY_UNKNOWN`은 만들지 않았다). 규칙 코드는 `CHARGE_AGENT_NO_MASTER` · `CHARGE_GROUP_NOT_IN_MASTER` · `CHARGE_NOT_REQUESTED` 셋이다. 취소 사유는 선택, 반려 사유는 필수다.
 - 2026-12-11 xgs-api-v2 — ① 서버 머지(PR #17 · V0015). 서비스는 `ChargeQueryService` · `ChargeCommandService` 둘로 나눴다. 멱등 키는 운영자별로 구분해 저장한다(`admin:{adminId}:{키}`). 목록은 `charge_id` 내림차순이다. 로컬 DB · Redis + jar로 실제 요청을 확인했다: 목록 조건 · 상세 · 요청(입금액 서버 계산) · 거절(10015 · 404 · 422 셋 · 권한 403) · Redis를 비운 뒤 같은 키 재시도(같은 충전 · 행 1개 · 내용이 다르면 409 + 10004) · 같은 키 동시 4개(1건) · 취소와 반려 동시(하나만 성공) · `audit_log`의 대상 · 사유 · 앞뒤 값. 도중에 입금 기한(`due_at`) 형 지정 오류로 500이 나는 것을 찾아 고쳤다(단위 테스트는 SQL을 실행하지 않는다 — 실제 DB 확인이 필요한 이유). 확인하지 못한 것: `MigrationIT`의 새 권한 검사가 빌드에서 실제로 도는지. GitHub Actions는 조직 결제 문제로 돌지 않아 로컬 확인만 했다. 개발용 시드에 충전 요청 4건(요청 2 · 취소 1 · 반려 1)이 있다. 다음: ① 프론트(`admin-frontend-v2` — `pnpm api:sync` → `features/charges`). 화면이 403 + 10015(비활성 에이전트)와 403 + 10003(권한 없음)을 구분하는지 볼 것.
 - 2026-12-11 admin-frontend-v2 — ① 프론트 머지(PR #91). 목 모드와 백엔드 모드(로컬 DB + 관리자 API) 양쪽에서 브라우저로 목록 · 조건 · 상세 · 요청 · 취소 · 반려를 확인했다 — 비활성 에이전트는 실제 10015 응답에 맞는 문구가 나오고, 조회 전용 계정에는 쓰기 버튼이 없다. 계획과 달라진 것: 요청 대화상자가 ID 를 글자로 받는다 · 월렛 목의 에이전트 4를 비활성으로 바꿨다(충전 목이 월렛 목의 에이전트 · 그룹을 본다) · 실행된 충전과 회수 이력은 목 데이터에만 있다. `.env.local` 이 없는 PC 에서는 `AUTH_SECRET` 을 실행할 때 넘겨야 로그인된다.
+- 2026-12-12 xgs-api-v2 — ② 시그니처 머지(PR #18). 둘 다 본문은 선택 메모 하나(1~500자)이고 `ChargeDetail`을 답한다. 메모가 감사 로그의 사유가 된다. 실행의 응답은 200 · 403 · 404 · 409 · 422(`CHARGE_NOT_REQUESTED`), 입금 확인은 200 · 404 · 409 · 422(`CHARGE_ALREADY_PAID` · `CHARGE_NOT_PAYABLE`)다. 미수금 임계(`CHARGE_RECEIVABLE_LIMIT`)는 정해진 것이 없어 계약에 싣지 않았다.
+- 2026-12-12 xgs-api-v2 — ② 서버 머지(PR #19 · V0016). 원장은 `LedgerService.postToWallet` 하나이고 부르는 쪽의 트랜잭션 안에서만 불린다. 잠그는 순서는 충전 행 → 통화 잔액 행이다(회수도 이 순서를 지킨다). 원장 줄의 멱등 키는 근거로 만든다(`charge_request:{chargeId}:CHARGE`). 실행의 감사 로그는 서비스가 커밋 전에 쓰고(`TransactionalAudit` · `AuditSink`), 공용 `AuditInterceptor`는 그렇게 표시된 요청의 성공 줄을 다시 쓰지 않는다 — 표시된 뒤 실패로 끝나면 `FAILED`를 남긴다. 입금 확인의 감사 로그는 응답 뒤에 쓴다. 로컬 DB · Redis + jar로 실제 요청을 확인했다: 실행(잔액 · 순번 · 로그 한 줄) · 같은 키 재전송(재생) · Redis를 비운 뒤 같은 키(422 · 잔액 그대로) · 통화 행이 없던 그룹의 한 충전에 동시 6개(200 하나 · 행 하나 · 로그 한 줄) · 같은 통화에 다섯 충전 동시(순번 연속 · 체인 일치) · 비활성 에이전트 10015 · 앱 계정의 `audit_log` INSERT를 거둔 상태의 실행(500 · 전부 그대로) · 입금 확인(실행 전 · 후 · 재확인 · 취소 · 반려) · 404 · 권한 403. 계약은 바뀌지 않았다. 확인하지 못한 것: `MigrationIT`의 V0016 검사가 빌드에서 실제로 도는지(마이그레이션은 로컬 DB에 적용해 봤다). 다음: ② 프론트(`admin-frontend-v2` — `pnpm api:sync` → 실행 · 입금 확인 버튼 · 실행 뒤 `wallets` 쿼리 무효화).
