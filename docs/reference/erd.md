@@ -26,7 +26,7 @@
 
 ## 01 도메인 지도
 
-아홉 도메인, 61개 테이블. 화살표는 “참조한다”. 굵은 것이 자산 로그 — 잔액·집계는 전부 여기서 다시 만들 수 있다.
+아홉 도메인, 62개 테이블(충전 ④가 `exchange_rate`를 더했다 · V0018 · 2026-12-12). 화살표는 “참조한다”. 굵은 것이 자산 로그 — 잔액·집계는 전부 여기서 다시 만들 수 있다.
 
 ```mermaid
 flowchart LR
@@ -83,6 +83,7 @@ erDiagram
     text mode "SEAMLESS|TRANSFER · 불변 D01"
     text status "ACTIVE|SUSPENDED D16"
     text timezone "IANA · 변경 가능 D17"
+    numeric receivable_limit "미수금 임계 · 기준통화 · NULL=무제한 (V0018)"
     text suspended_reason
     timestamptz suspended_at
     timestamptz created_at
@@ -129,6 +130,7 @@ erDiagram
     text currency FK "UK(group_id, currency)"
     numeric balance "CHECK 없음 · 후불 음수 정상"
     bigint last_log_id FK "asset_log 마지막 줄"
+    bigint last_asset_seq "마지막 asset_seq · 행 잠금 아래에서 +1 (V0016)"
     timestamptz created_at "첫 충전·거래 시 생성"
     timestamptz updated_at
   }
@@ -290,6 +292,7 @@ erDiagram
     text currency PK "ISO 4217 · 19종"
     int minor_unit "소수 자리"
     numeric agent_wire_scale "우리↔에이전트 · VND·IDR 1000"
+    boolean is_base "기준통화 · 시스템에 하나(USD) (V0018)"
   }
   provider {
     text provider_code PK
@@ -986,6 +989,7 @@ erDiagram
   charge_request ||--o| asset_log : "CHARGED → kind=CHARGE"
   charge_request ||--o{ charge_recall : "회수 이력"
   charge_recall ||--|| asset_log : "kind=CHARGE_RECALL"
+  currency ||--o{ exchange_rate : "통화 → 기준통화"
   agent ||--o{ agent_commission : "per category·kind"
   agent_commission ||--o{ agent_commission_tier : "구간"
   agent ||--o{ settlement_statement : "per period·currency"
@@ -1028,6 +1032,16 @@ erDiagram
     bigint recalled_by FK "운영 담당자"
     timestamptz recalled_at
     bigint asset_log_id FK "CHARGE_RECALL 줄"
+    text idempotency_key UK "같은 회수 두 번 막기 (V0017)"
+  }
+  exchange_rate {
+    bigint exchange_rate_id PK "append-only · 가장 나중 줄이 지금 환율 (V0018)"
+    text currency FK
+    text base_currency FK
+    numeric rate "통화 1 = 기준통화 얼마 · 0 초과 · 소수 12자리"
+    text memo
+    bigint created_by FK "운영 담당자"
+    timestamptz created_at
   }
   agent_commission {
     bigint commission_id PK
@@ -1089,6 +1103,10 @@ erDiagram
 - 충전 실행은 **한 번만** — REQUESTED에서만 CHARGED로. 취소·반려도 REQUESTED에서만. CHARGED 이후에는 **회수만** 가능하다.
 - **회수**: `Σ amount ≤ point_amount`. 선불 마스터는 월렛 통화 잔액을 초과해 회수할 수 없다(음수 금지). 후불은 제한 없음. `reason` 필수, 감사 로그.
 - **미수금 임계**(설정, 기본 무제한): CHARGED·PENDING인 순 입금액 합이 임계를 넘으면 새 충전 실행을 막는다. 결제를 다루는 게 아니라 *실행*을 다루는 정책이다.
+  - **2026-12-12 확정(계획서 0007 결정 10 · V0018).** 임계는 **에이전트별**(`agent.receivable_limit`)이고 **기준통화**(시스템에 하나 · `currency.is_base` · 지금은 USD)로 적는다. 여러 통화의 미수금은 운영자가 넣은 환율(`exchange_rate` — append-only · 가장 나중 줄이 지금 환율)로 환산해 더한다. **환율이 없는 통화는 빼고 판정한다**(실행을 막지 않는다). 판정은 실행하는 순간의 환율로 하고 과거를 다시 보지 않는다. 입금이 이미 확인된 충전의 실행은 미수금을 늘리지 않으므로 판정하지 않는다. 거절은 `422` + `CHARGE_RECEIVABLE_LIMIT`.
+  - 구현이 고른 기본값(확인 대기 — 계획서 0007 "확인이 필요한 것"): 이번 충전의 입금액을 더한 총액이 임계를 **넘을 때만** 막는다 · 하부 에이전트의 미수금은 더하지 않는다.
+- **여신 정책이 없는 통화는 선불이다(2026-12-12 확정 · 계획서 0007 결정 11).** 선불이 기본이고 후불은 따로 설정했을 때만이다 — 회수가 잔액을 음수로 만들면 `402` + `10014`.
+- **멱등의 최종 판정은 DB다.** 요청은 `charge_request.idempotency_key` UNIQUE, 회수는 `charge_recall.idempotency_key` UNIQUE(V0017), 실행 · 취소 · 반려 · 입금 확인은 행 잠금 + 상태 검사. Redis의 응답 재생이 비어도 두 번 실행되지 않는다(G5 통합 검증 2026-12-12).
 - **그룹 교체 선결 조건**: 해당 그룹에 `charge_status = 'REQUESTED'`인 요청이 없어야 한다. 결제 대기(PENDING)는 막지 않는다.
 - `settlement_statement`가 CONFIRMED이면 `snapshot`·금액 컬럼은 갱신 금지. PAID로 갈 때 `asset_log`에 SETTLEMENT_PAYOUT 한 줄.
 
@@ -1496,7 +1514,8 @@ DB는 기록하고, Redis는 판정한다. 아래 여덟 패턴이 전부이고 
 |  | sports_settlement_change | PK change_pk · UK (provider_code, provider_change_id) · **append-only** · seq_num · old/new status · amount · prev/new balance · is_resettlement(우리 판정) | BTi 5.1~5.4 · 6.4 |
 |  | provider_callback_log | PK (log_id, received_at) · 마스킹 · 일 파티션 · 30~90일 | 원문 저장 |
 | 충전·정산 | charge_request | PK charge_id · UK idempotency_key · **상태 축 둘**(REQUESTED→CHARGED\|CANCELLED\|REJECTED\|RECALLED · PENDING→PAID) · 운영자 메모 | D21 G5 |
-|  | charge_recall | PK recall_id · FK charge_id · reason 필수 · asset_log CHARGE_RECALL | D21 |
+|  | charge_recall | PK recall_id · FK charge_id · reason 필수 · asset_log CHARGE_RECALL · UK idempotency_key | D21 |
+|  | exchange_rate | PK exchange_rate_id · FK currency · FK base_currency · rate > 0 · **append-only** · 미수금 임계의 환산에만 쓴다 | G5 · 0007 결정 10 |
 |  | agent_commission | PK commission_id · UK (agent_id, game_category, kind, effective_from) | 구간 요율 |
 |  | agent_commission_tier | PK tier_id | RATE_SECTION → 행 |
 |  | settlement_statement | PK statement_id · UK (agent_id, currency, period_start_utc) · ggr = asset_log 합산 · CONFIRMED 불변 | D18 |

@@ -72,6 +72,6 @@ cd ../admin-frontend-v2 && pnpm install && pnpm dev  # http://localhost:3000 —
 - 로드맵(현재 위치 · 단계 R0–R8 · 정해야 할 것) `docs/roadmap.md`
 - 현재 상태·정렬 작업 `docs/plans/0005-two-repo-alignment.md` · 계획서 목록 `docs/plans/README.md`
 - 마스터플랜 `docs/reference/masterplan.md` (v2.12 · 결정 D01–D22 · 16주 · 게이트 G1–G8 · 확인 작업 C2·C6·C8·C10·C11·C12)
-- ERD `docs/reference/erd.md` (61 테이블 · 9 도메인) — 큰 파일이다. 절 번호로 필요한 부분만 읽는다
+- ERD `docs/reference/erd.md` (62 테이블 · 9 도메인) — 큰 파일이다. 절 번호로 필요한 부분만 읽는다
 - 레거시 API 분석 `docs/reference/api-analysis.md` (매뉴얼 · 캠페인 · 스포츠 BTi)
 - 계약 위치와 변경 절차 `docs/api-contract.md` · 이슈·PR 보드 `docs/github-projects.md`
