@@ -65,7 +65,7 @@
 - [x] 테이블 수 60 → 61(`ci.yml` · `MigrationIT` · README). `SchemaRulesTest`의 오탐(문자열 값 `'REAL'`을 타입으로 읽음)도 고쳤다.
 - [x] **공유 도메인 모듈 `domain`** — `paging` · `admin`(로그인 검증) · `agent`(조회). 의존: `common` ← `domain` ← 앱 4개. ArchUnit: 컨트롤러는 리포지토리를 직접 쓰지 않는다 · `domain`은 웹·앱을 모른다.
 - [x] 로컬 실행: `bootRun`이 루트 `.env`를 환경 변수로 읽는다. 개발용 시드 `docker/postgres/seed/dev-seed.sql`(관리자 3 · 에이전트 5).
-- [ ] `MigrationIT`(Testcontainers, `-PintegrationTests=true`)는 이번에 돌리지 않았다 — Docker 안의 Gradle에서 Docker를 또 띄워야 해서. JDK 25가 있는 환경에서 한 번 확인한다.
+- [x] (2026-12-12 · xgs-api-v2 PR #24 · #25) `MigrationIT`(Testcontainers, `-PintegrationTests=true`)는 이번에 돌리지 않았다 — Docker 안의 Gradle에서 Docker를 또 띄워야 해서. JDK 25가 있는 환경에서 한 번 확인한다. → Docker 소켓을 물려 돌렸다. 테이블 수 단언이 61에 머물러 실패했고(V0018이 62로 늘렸다) 고쳐서 통과했다. `ci.yml`의 같은 숫자도 고쳤다. **테이블을 더하는 마이그레이션은 이 테스트를 손으로 돌린다**(기본 빌드에서 빠지고 CI가 돌지 않는다).
 - [ ] 감사 로그의 행위자: `PermissionInterceptor`가 `auth.actorType`/`auth.actorId`를 채운다. 로그인·로그아웃 자체의 감사 기록(`login_history`)은 아직 없다.
 - [ ] 마이그레이션 실행 계정 확인: `app-worker`는 `XS_FLYWAY=true` + `XS_DB_USER=xs_app`가 기본이다. 앱 계정으로 마이그레이션하면 테이블 소유자가 `xs_app`이 되어 V0013의 REVOKE(append-only)가 무력해진다 → 소유자 계정(`xs_owner`) 분리. 로컬은 이미 `docker compose run --rm migrate`가 소유자 계정으로 돈다.
 - [ ] 첫 커밋 · push(`origin/main`은 [gone] 상태).
