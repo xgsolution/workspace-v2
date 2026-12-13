@@ -100,6 +100,10 @@ erDiagram
     bool signature_required "서명 필수 · 기본 false · 서명 키 없이는 true 불가(CHECK) · V0022"
     timestamptz hmac_rotated_at "서명 키 마지막 발급 · V0022"
     int rate_limit_per_second "에이전트별 초당 호출 한도 · NULL=기본값 · 1~10000(CHECK) · 넘치면 429 + 10016 · V0023 계획서 0014"
+    text previous_api_key UK "유예 중인 옛 API 키 · 만료 전까지 api_key 와 함께 통함 · 하나만 · V0024 계획서 0016"
+    timestamptz previous_api_key_expires_at "옛 API 키가 죽는 시각 · 값과 함께 있거나 함께 없음(CHECK) · DB 시각으로 판정"
+    text previous_hmac_secret "유예 중인 옛 서명 키 · 암호문 · V0024"
+    timestamptz previous_hmac_secret_expires_at "옛 서명 키가 죽는 시각 · CHECK"
   }
   wallet_master {
     bigint master_id PK
