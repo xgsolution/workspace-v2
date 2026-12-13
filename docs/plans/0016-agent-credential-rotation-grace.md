@@ -1,6 +1,6 @@
 # 0016 — 에이전트 API 키 · 서명 키의 교체 유예 기간
 
-상태: agreed(2026-12-14 · 결정 1 · 2 · 3은 사용자가 고름 — 나머지는 작업하며 정한 기본값, 다르게 원하면 고친다) · 담당: 계약 · 서버 · 프론트 · 앞선 계획서: 0012(키 발급 · 교체) · 0013(서명 키) · ERD: §02 `agent_api_credential`
+상태: done(2026-12-14 · xgs-api-v2 #41 · #42 · admin-frontend-v2 #102 — 합의 2026-12-14 · 결정 1 · 2 · 3은 사용자가 고름 — 나머지는 작업하며 정한 기본값, 다르게 원하면 고친다) · 담당: 계약 · 서버 · 프론트 · 앞선 계획서: 0012(키 발급 · 교체) · 0013(서명 키) · ERD: §02 `agent_api_credential`
 
 ## 목적 (두 문장)
 지금은 API 키도 서명 키도 교체하는 순간 옛 값이 죽어서, 에이전트가 같은 순간에 새 값으로 바꿔 배포하지 못하면 호출이 끊긴다. 교체할 때 유예 시간을 고르면 그동안 옛 값과 새 값이 함께 통하게 하고, 필요하면 유예를 일찍 끊을 수 있게 한다.
@@ -29,28 +29,31 @@
 - 옛 API 키는 유예가 끝난 뒤에도 다음 교체까지 DB에 평문으로 남는다(새 키도 평문이다 — 0012의 결정).
 
 ## 계약 변경 — xgs-api-v2 시그니처 PR
-- [ ] `IssueAgentApiKeyRequest` · `IssueAgentSigningSecretRequest`에 `graceHours?`(1~168)
-- [ ] `POST /admin/agents/{agentId}/api-credential/key/revoke-previous` — `revokeAgentPreviousApiKey` · `AGENT_API_KEY` · 본문 `reason` → `AgentApiCredential` · 404 · 422 `PREVIOUS_API_KEY_NOT_ACTIVE`
-- [ ] `POST …/signing-secret/revoke-previous` — `revokeAgentPreviousSigningSecret` · 같은 형태 · 422 `PREVIOUS_SIGNING_SECRET_NOT_ACTIVE`
-- [ ] `AgentApiCredential`에 `previousKeyHint?` · `previousKeyExpiresAt?` · `previousSigningSecretExpiresAt?`
-- [ ] 본문 501 · `openapi/admin-api.json` 갱신 → 프론트 리뷰 → 머지
+- [x] `IssueAgentApiKeyRequest` · `IssueAgentSigningSecretRequest`에 `graceHours?`(1~168)
+- [x] `POST /admin/agents/{agentId}/api-credential/key/revoke-previous` — `revokeAgentPreviousApiKey` · `AGENT_API_KEY` · 본문 `reason` → `AgentApiCredential` · 404 · 422 `PREVIOUS_API_KEY_NOT_ACTIVE`
+- [x] `POST …/signing-secret/revoke-previous` — `revokeAgentPreviousSigningSecret` · 같은 형태 · 422 `PREVIOUS_SIGNING_SECRET_NOT_ACTIVE`
+- [x] `AgentApiCredential`에 `previousKeyHint?` · `previousKeyExpiresAt?` · `previousSigningSecretExpiresAt?`
+- [x] 본문 501 · `openapi/admin-api.json` 갱신 → 프론트 리뷰 → 머지
 
 ## 서버 — xgs-api-v2
-- [ ] `persistence` — V0024 · `MigrationIT`
-- [ ] `domain` — 리포지토리(교체가 옛 값을 옮김 · 조회가 유예 중인 값만 실음 · 끊기) · `AgentCredentialService`(교체의 유예 · 끊기 둘) · `AgentAuthService`(옛 서명 키로 한 번 더)
-- [ ] `app-admin-api` — 컨트롤러 구현 · 감사 로그 · API 테스트 / `app-agent-api` — 유예 중인 값의 API 테스트
-- [ ] `CLAUDE.md` · `README.md`
-- [ ] 완료 조건: 통합 테스트 포함 빌드 · 로컬 실 DB + 두 앱에서 **유예 교체 → 옛 키 · 새 키 둘 다 200 → 끊기 → 옛 키 401 · 새 키 200 / 유예 없는 교체 → 옛 키 즉시 401 / 유예 중 재교체 → 그 전 키 401 / 만료 시각을 과거로 돌리면 401 / 서명 키도 같은 흐름**
+- [x] `persistence` — V0024 · `MigrationIT`
+- [x] `domain` — 리포지토리(교체가 옛 값을 옮김 · 조회가 유예 중인 값만 실음 · 끊기) · `AgentCredentialService`(교체의 유예 · 끊기 둘) · `AgentAuthService`(옛 서명 키로 한 번 더)
+- [x] `app-admin-api` — 컨트롤러 구현 · 감사 로그 · API 테스트 / `app-agent-api` — 유예 중인 값의 API 테스트
+- [x] `CLAUDE.md` · `README.md`
+- [x] 완료 조건: 통합 테스트 포함 빌드 · 로컬 실 DB + 두 앱에서 **유예 교체 → 옛 키 · 새 키 둘 다 200 → 끊기 → 옛 키 401 · 새 키 200 / 유예 없는 교체 → 옛 키 즉시 401 / 유예 중 재교체 → 그 전 키 401 / 만료 시각을 과거로 돌리면 401 / 서명 키도 같은 흐름**
 
 ## 프론트 — admin-frontend-v2
-- [ ] `pnpm api:sync` · `features/agent-credentials`(api · write-schema · write-error)
-- [ ] 키 교체 · 서명 키 교체 대화상자에 유예 시간(교체일 때만 · 비우면 즉시) · 카드와 서명 구역에 "옛 값이 …까지 통함" + 끊기 버튼(사유)
-- [ ] 다섯 사전 · 테스트 · README 테스트 표 · `CLAUDE.md`
-- [ ] 완료 조건: `format:check` · `typecheck` · `lint` · `test` · `build` · 브라우저(백엔드 모드)에서 유예 교체 → 유예 표시 → 끊기
+- [x] `pnpm api:sync` · `features/agent-credentials`(api · write-schema · write-error)
+- [x] 키 교체 · 서명 키 교체 대화상자에 유예 시간(교체일 때만 · 비우면 즉시) · 카드와 서명 구역에 "옛 값이 …까지 통함" + 끊기 버튼(사유)
+- [x] 다섯 사전 · 테스트 · README 테스트 표 · `CLAUDE.md`
+- [x] 완료 조건: `format:check` · `typecheck` · `lint` · `test` · `build` · 브라우저(백엔드 모드)에서 유예 교체 → 유예 표시 → 끊기
 
 ## 통합 검증 (상위 폴더)
-- [ ] 화면에서 유예 교체한 뒤 옛 키와 새 키가 에이전트 API에서 함께 통하고, 화면에서 끊으면 옛 키가 401이다
-- [ ] ERD · 로드맵 · `CLAUDE.md`
+- [x] 화면에서 유예 교체한 뒤 옛 키와 새 키가 에이전트 API에서 함께 통하고, 화면에서 끊으면 옛 키가 401이다
+- [x] ERD · 로드맵 · `CLAUDE.md`
 
 ## 세션 로그
 - 2026-12-14 워크스페이스 — 적용 대상 · 기간을 정하는 방식 · 조기 종료를 사용자에게 묻고 계획서를 썼다. 다음은 xgs-api-v2 시그니처 PR.
+- 2026-12-14 xgs-api-v2 — 시그니처 #41, 구현 #42(V0024). 통합 테스트 포함 빌드 실패 0. 실 DB + 두 앱(에이전트 3): 처음 발급의 유예는 무시 · 24시간 유예 교체 뒤 옛 키와 새 키 200 · 유예 중 재교체로 그 전 키 401 · 만료를 과거로 돌리면 401이고 조회에도 없음 · 끊을 것이 없으면 422 · 끊기 200 뒤 옛 키 401 · 유예 없는 교체로 옛 키 모두 401 · `graceHours` 0 / 169 / 1.5 / -3 은 400 · 서명 키도 같은 흐름(옛 서명 키는 `v1:` 암호문) · `ops1` 403 · 감사 로그 앞뒤에 힌트와 만료 시각 · 원문은 감사 로그 · 두 앱 로그 · Redis에 0건 · ERROR 0.
+- 2026-12-14 admin-frontend-v2 — #102. 277 파일 / 2021 테스트 · build 통과. 교체 대화상자의 설명을 다섯 사전에서 고쳤다(예전 문구는 "옛 값이 바로 죽는다"고만 했다).
+- 2026-12-14 워크스페이스 — 통합(브라우저 · 스크립트 클릭 + 에이전트 API): 폼이 169를 막음 → 24시간으로 교체 → 카드에 옛 키 끝 4자와 끝나는 시각 → 에이전트 API에서 옛 키 200 · 새 키 200 → 화면에서 끊기(사유 필수) → 옛 키 401 → 서명 키 48시간 교체 · 안내 · 끊기 → 유예 없이 교체하면 안내 없음 · 바뀐 키 401 · 지금 키 200. 확인 뒤 로컬 DB의 시험 행은 지웠다(로컬 DB는 V0024). **확인하지 못한 것**: 실제 마우스 클릭 · 유예가 시간이 흘러 저절로 끝나는 것(만료 시각을 DB에서 과거로 돌려 확인했다) · GitHub Actions.
