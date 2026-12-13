@@ -1,6 +1,6 @@
 # 0011 — 에이전트 API 키 인증 (R5의 첫 조각)
 
-상태: agreed(2026-12-13 · 결정 1~10은 작업하며 정한 기본값 — 다르게 원하면 고친다) · 담당: 계약 · 서버 · 마스터플랜: §04 계약 전략 · D16(비활성) · G4("비활성 시 대외 API 전부 정지") · ERD: §02 `agent_api_credential` · 레거시: `reference/api-analysis.md`(헤더 `API-KEY` · 리턴 코드 14종)
+상태: done(2026-12-13 · 결정 1~10은 작업하며 정한 기본값 — 다르게 원하면 고친다 · 결정 2는 구현하며 고쳤다) · 담당: 계약 · 서버 · 마스터플랜: §04 계약 전략 · D16(비활성) · G4("비활성 시 대외 API 전부 정지") · ERD: §02 `agent_api_credential` · 레거시: `reference/api-analysis.md`(헤더 `API-KEY` · 리턴 코드 14종)
 
 ## 목적 (두 문장)
 에이전트 대외 API(`app-agent-api` · :8081)는 지금 오퍼레이션도 인증도 없다. 게이트웨이의 모든 오퍼레이션이 올라설 **"누가 부르는가"**(API 키 → 에이전트 · 허용 IP · 비활성 여부)를 먼저 만들고, 그것을 확인할 수 있는 첫 오퍼레이션 하나를 연다.
@@ -11,7 +11,7 @@
 
 ## 결정
 1. **헤더는 레거시 그대로 `API-KEY`다.** 경로 접두도 레거시 그대로 `/api/v1`. 쿼리스트링으로는 받지 않는다(접근 로그에 남는다).
-2. **인증은 `/api/**`에 건다.** `/actuator/**`(관리 포트) · 스웨거 문서(`XS_API_DOCS`로 켰을 때만 있다)는 건드리지 않는다. `/api/` 밖의 없는 경로는 지금처럼 400 + 10013이다.
+2. **인증은 이 포트의 모든 경로에 건다**(스웨거 문서 `/v3/api-docs` · `/swagger-ui`만 예외 — `XS_API_DOCS`로 켰을 때만 있다). 관리 포트(actuator · 9081)는 다른 컨텍스트라 대상이 아니다. 없는 경로도 키가 없으면 401이고, 키가 맞으면 지금처럼 400 + 10013이다. *(처음에는 "`/api/**`에만"이라고 썼다. 경로를 다르게 적어(`//api/…`) 필터를 비켜 가는 길을 만들지 않으려고 구현하며 고쳤다.)*
 3. **판정 순서와 응답**(레거시 리턴 코드 그대로):
    - 키가 없다 · 빈 값 · 200자 초과 · 모르는 키 → `401` + `10002 Auth failed`(넷을 구별해 주지 않는다)
    - 호출 IP가 허용 목록에 없다 → `403` + `10007 IP not allowed`
@@ -31,23 +31,29 @@
 - 호출 횟수 제한이 없다 — 틀린 키를 계속 넣어 보는 것을 막지 않는다(개선 6과 함께).
 
 ## 계약 변경 — xgs-api-v2 시그니처 PR
-- [ ] `GET /api/v1/agent` — `getAgent`. 응답 `AgentInfo`: `status`(200) · `agentId` · `name` · `mode`(SEAMLESS|TRANSFER) · `timezone`(IANA). 본문 501.
-- [ ] 보안 스킴 `ApiKey` · 공통 오류 응답(401 `10002` · 403 `10007` | `10015`)을 문서 설정으로
-- [ ] `openapi/agent-api.json` 스냅샷 갱신(첫 오퍼레이션 — 파괴적 변경 아님) → 머지
+- [x] `GET /api/v1/agent` — `getAgent`. 응답 `AgentInfo`: `status`(200) · `agentId` · `name` · `mode`(SEAMLESS|TRANSFER) · `timezone`(IANA). 본문 501.
+- [x] 보안 스킴 `ApiKey` · 공통 오류 응답(401 `10002` · 403 `10007` | `10015`)을 문서 설정으로
+- [x] `openapi/agent-api.json` 스냅샷 갱신(첫 오퍼레이션 — 파괴적 변경 아님) → 머지
 
 ## 서버 — xgs-api-v2
-- [ ] `domain/agent` — `AgentCredentialRepository`(키 → 에이전트 · 상태 · 허용 IP) · `AgentAuthService`(판정) · `IpAllowlist`(IP · CIDR) · 단위 테스트
-- [ ] 리포지토리의 실 DB 테스트(Testcontainers · `integration` 태그) — `jsonb` 배열 읽기 · 배열이 아닌 값 · NULL
-- [ ] `app-agent-api` — `ApiKeyAuthFilter`(`/api/**`) · 인증된 에이전트를 요청 속성으로 · `AgentIdempotencyActor`(`agent:{id}`) · `XS_FORWARD_HEADERS` · 컨트롤러 구현 · API 테스트
-- [ ] 개발 시드 — 에이전트 1(활성 · 모두 허용) · 2(활성 · 특정 대역만) · 4(비활성)의 연동 정보
-- [ ] 완료 조건: `gradle updateOpenApi build`(시그니처 PR 뒤 스냅샷 변화 없음) · 통합 테스트 · 로컬 실 DB에서 에이전트 API jar로 호출
+- [x] `domain/agent` — `AgentCredentialRepository`(키 → 에이전트 · 상태 · 허용 IP) · `AgentAuthService`(판정) · `IpAllowlist`(IP · CIDR) · 단위 테스트
+- [x] 리포지토리의 실 DB 테스트(Testcontainers · `integration` 태그) — `jsonb` 배열 읽기 · 배열이 아닌 값 · NULL
+- [x] `app-agent-api` — `ApiKeyAuthFilter`(`/api/**`) · 인증된 에이전트를 요청 속성으로 · `AgentIdempotencyActor`(`agent:{id}`) · `XS_FORWARD_HEADERS` · 컨트롤러 구현 · API 테스트
+- [x] 개발 시드 — 에이전트 1(활성 · 모두 허용) · 2(활성 · 특정 대역만) · 4(비활성)의 연동 정보
+- [x] 완료 조건: `gradle updateOpenApi build`(시그니처 PR 뒤 스냅샷 변화 없음) · 통합 테스트 · 로컬 실 DB에서 에이전트 API jar로 호출
 
 ## 프론트 — admin-frontend-v2
 - 없음(관리자 API가 바뀌지 않는다). `features/api-docs`를 `agent-api.json`에 잇는 것은 0005의 결정 대기 항목 그대로다.
 
 ## 통합 검증 (상위 폴더)
-- [ ] 실 DB: 맞는 키 200 · 키 없음 / 틀린 키 401 · 허용되지 않은 IP 403(10007) · 비활성 에이전트 403(10015) · 관리자 화면에서 에이전트를 비활성화하면 다음 호출부터 10015 — 비활성화 API가 아직 없으면 DB에서 바꿔 확인하고 그렇게 적는다
-- [ ] ERD §02 · 로드맵 · `CLAUDE.md`
+- [x] 실 DB: 맞는 키 200 · 키 없음 / 틀린 키 401 · 허용되지 않은 IP 403(10007) · 비활성 에이전트 403(10015) · 관리자 화면에서 에이전트를 비활성화하면 다음 호출부터 10015 — 비활성화 API가 아직 없으면 DB에서 바꿔 확인하고 그렇게 적는다
+- [x] ERD §02 · 로드맵 · `CLAUDE.md`
 
 ## 세션 로그
 - 2026-12-13 워크스페이스 — 계획서를 썼다. 다음은 xgs-api-v2 시그니처 PR.
+- 2026-12-13 xgs-api-v2 — 시그니처 PR #31(`getAgent` 501 · `AgentInfo` · 보안 스킴 `ApiKey` · 공통 401/403 · `agent-api.json` 첫 내용) → 구현 PR #32(`AgentAuthService` · `IpAllowlist` · `AgentCredentialRepository` · `ApiKeyAuthFilter` · `AgentIdempotencyActor` · `XS_FORWARD_HEADERS` · 개발 시드의 연동 정보 셋). 마이그레이션 · 새 인덱스 없음.
+  - 빌드: `gradle updateOpenApi build :persistence:test :domain:test -PintegrationTests=true` 통과, 스냅샷은 시그니처 그대로. `IpAllowlistTest` 8 · `AgentAuthServiceTest` 7 · `AgentCredentialRepositoryIT` 5(실 PG16) · `AgentApiTest` 11.
+  - 로컬 실 DB + 에이전트 API jar(:8081): 맞는 키 200 · 키 없음 / 틀린 키 / 쿼리스트링에 넣은 키 401(10002) · 허용 밖 IP 403(10007 — `X-Forwarded-For`를 꾸며도 같다) · 비활성 에이전트 403(10015) · 없는 경로는 키 없이 401, 키 있으면 400(10013) · 인증된 POST는 멱등 키가 없어 400. 로그에 키 0줄 · ERROR 0줄.
+  - **비활성화의 즉시 반영은 DB에서 바꿔 확인했다**(에이전트 비활성화 API가 아직 없다): `agent.status`를 SUSPENDED로 → 다음 호출 10015, 허용 목록을 `[]`로 → 10007, 되돌리면 200.
+  - 확인하지 못한 것: 프록시 뒤(`XS_FORWARD_HEADERS=native`)에서의 호출 IP · IPv6로 들어오는 실제 호출(단위 테스트로만) · GitHub Actions.
+- **다음 사람에게**: 키를 발급 · 교체하고 허용 IP · 콜백 URL을 고치는 관리자 API와 화면이 없다 — 그때까지 에이전트를 붙이려면 `agent_api_credential`에 직접 넣어야 한다. 레거시 오퍼레이션을 옮길 때는 매뉴얼 원문의 요청 · 응답 형태가 필요하다. 배포할 때 프록시가 있으면 `XS_FORWARD_HEADERS=native`를 켠다 — 안 켜면 모든 호출이 프록시 IP로 판정된다.
