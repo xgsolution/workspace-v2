@@ -1,6 +1,6 @@
 # 0013 — 에이전트 API 요청 서명 (HMAC + 타임스탬프)
 
-상태: agreed(2026-12-14 · 결정 1 · 2 · 3은 사용자가 고름 — 나머지는 작업하며 정한 기본값, 다르게 원하면 고친다) · 담당: 계약 · 서버 · 프론트 · 앞선 계획서: 0011(API 키 인증) · 0012(키 · 허용 IP 관리) · ERD: §02 `agent_api_credential.hmac_secret` · 마스터플랜: 대외 API 개선 ②
+상태: done(2026-12-14 · 결정 1 · 2 · 3은 사용자가 고름 — 나머지는 작업하며 정한 기본값, 다르게 원하면 고친다) · 담당: 계약 · 서버 · 프론트 · 앞선 계획서: 0011(API 키 인증) · 0012(키 · 허용 IP 관리) · ERD: §02 `agent_api_credential.hmac_secret` · 마스터플랜: 대외 API 개선 ②
 
 ## 목적 (두 문장)
 지금 에이전트 API는 공유 키 하나와 허용 IP만 본다 — 키가 새면 허용 IP 안에서는 누구나 호출할 수 있고, 가로챈 요청을 그대로 다시 보낼 수 있다. 요청마다 비밀키로 만든 서명과 시각을 함께 받아, 비밀키를 가진 쪽이 방금 만든 요청인지 확인한다 — 기존 에이전트의 호출을 끊지 않으면서(additive).
@@ -36,30 +36,35 @@
 - 서명 실패의 이유를 응답으로 알 수 없어(결정 6) 에이전트의 연동 디버깅은 서버 로그(상관관계 ID)로 한다 — 로그에는 실패 이유만 적고 서명 · 키는 적지 않는다.
 
 ## 계약 변경 — xgs-api-v2 시그니처 PR
-- [ ] `POST /admin/agents/{agentId}/api-credential/signing-secret` — `issueAgentSigningSecret` · `AGENT_API_KEY` · 본문 `IssueAgentSigningSecretRequest`(`reason`) → `AgentApiCredential` · 404
-- [ ] `GET …/api-credential/signing-secret` — `revealAgentSigningSecret` · `AGENT_API_KEY` → `AgentSigningSecret`(`agentId` · `signingSecret`) · 404 · 422 `SIGNING_SECRET_NOT_ISSUED`
-- [ ] `PUT …/api-credential/signature-policy` — `setAgentSignaturePolicy` · `AGENT_API_KEY` · 본문 `SetAgentSignaturePolicyRequest`(`required` · `reason`) → `AgentApiCredential` · 404 · 422 `SIGNING_SECRET_NOT_ISSUED`
-- [ ] `AgentApiCredential`에 `signingSecretIssued` · `signingSecretRotatedAt?` · `signatureRequired`
-- [ ] 에이전트 API 스냅샷(`agent-api.json`) — 선택 헤더 `X-Timestamp` · `X-Signature`와 서명 규칙의 설명
-- [ ] 본문 501 · `openapi/*.json` 갱신 → 프론트 리뷰 → 머지
+- [x] `POST /admin/agents/{agentId}/api-credential/signing-secret` — `issueAgentSigningSecret` · `AGENT_API_KEY` · 본문 `IssueAgentSigningSecretRequest`(`reason`) → `AgentApiCredential` · 404
+- [x] `GET …/api-credential/signing-secret` — `revealAgentSigningSecret` · `AGENT_API_KEY` → `AgentSigningSecret`(`agentId` · `signingSecret`) · 404 · 422 `SIGNING_SECRET_NOT_ISSUED`
+- [x] `PUT …/api-credential/signature-policy` — `setAgentSignaturePolicy` · `AGENT_API_KEY` · 본문 `SetAgentSignaturePolicyRequest`(`required` · `reason`) → `AgentApiCredential` · 404 · 422 `SIGNING_SECRET_NOT_ISSUED`
+- [x] `AgentApiCredential`에 `signingSecretIssued` · `signingSecretRotatedAt?` · `signatureRequired`
+- [x] 에이전트 API 스냅샷(`agent-api.json`) — 선택 헤더 `X-Timestamp` · `X-Signature`와 서명 규칙의 설명
+- [x] 본문 501 · `openapi/*.json` 갱신 → 프론트 리뷰 → 머지
 
 ## 서버 — xgs-api-v2
-- [ ] V0022 — `agent_api_credential`에 `signature_required boolean NOT NULL DEFAULT false` · `hmac_rotated_at timestamptz` · CHECK(필수이면 서명 키가 있다). 테이블 · 인덱스 변화 없음
-- [ ] `domain` — 암호화(`SecretCipher` · AES-256-GCM) · 서명 계산과 검증(`RequestSignature` — 순수 함수) · `AgentAuthService`의 네 번째 판정 · `AgentCredentialService`의 발급 · 원문 · 필수 전환 · 단위 테스트 + 통합 테스트
-- [ ] `app-agent-api` — 필터가 본문을 읽어 판정에 넘기고 다시 읽을 수 있게 돌려준다 · API 테스트
-- [ ] `app-admin-api` — 컨트롤러 구현 · 감사 로그 · `no-store` · API 테스트
-- [ ] `.env.example` · `application.yml`(`XS_SECRET_KEY`) · `CLAUDE.md` · `README.md`
-- [ ] 완료 조건: 통합 테스트 포함 빌드 · 로컬 실 DB에서 **서명 키 발급 → 서명 없이 200 · 맞는 서명 200 · 틀린 서명 401 → 필수로 바꾸면 서명 없는 호출 401 → 5분 넘은 시각 401 → 교체하면 옛 서명 키 401** · DB의 `hmac_secret`이 암호문 · 감사 로그와 Redis와 로그에 원문 없음
+- [x] V0022 — `agent_api_credential`에 `signature_required boolean NOT NULL DEFAULT false` · `hmac_rotated_at timestamptz` · CHECK(필수이면 서명 키가 있다). 테이블 · 인덱스 변화 없음
+- [x] `domain` — 암호화(`SecretCipher` · AES-256-GCM) · 서명 계산과 검증(`RequestSignature` — 순수 함수) · `AgentAuthService`의 네 번째 판정 · `AgentCredentialService`의 발급 · 원문 · 필수 전환 · 단위 테스트 + 통합 테스트
+- [x] `app-agent-api` — 필터가 본문을 읽어 판정에 넘기고 다시 읽을 수 있게 돌려준다 · API 테스트
+- [x] `app-admin-api` — 컨트롤러 구현 · 감사 로그 · `no-store` · API 테스트
+- [x] `.env.example` · `application.yml`(`XS_SECRET_KEY`) · `CLAUDE.md` · `README.md`
+- [x] 완료 조건: 통합 테스트 포함 빌드 · 로컬 실 DB에서 **서명 키 발급 → 서명 없이 200 · 맞는 서명 200 · 틀린 서명 401 → 필수로 바꾸면 서명 없는 호출 401 → 5분 넘은 시각 401 → 교체하면 옛 서명 키 401** · DB의 `hmac_secret`이 암호문 · 감사 로그와 Redis와 로그에 원문 없음
 
 ## 프론트 — admin-frontend-v2
-- [ ] `pnpm api:sync` · `features/agent-credentials`(api · queries · write-schema · write-error에 셋 추가)
-- [ ] "API 연동" 카드에 요청 서명 구역 — 상태(미발급 / 선택 / 필수) · 마지막 발급 시각 · 서명 키 발급(교체) · 서명 키 보기 · 서명 필수 켜기/끄기(사유)
-- [ ] 다섯 사전 · 테스트 · README 테스트 표 · `CLAUDE.md`
-- [ ] 완료 조건: `format:check` · `typecheck` · `lint` · `test` · `build` · 브라우저(백엔드 모드)에서 발급 → 보기 → 필수 켜기 → 끄기 → 교체
+- [x] `pnpm api:sync` · `features/agent-credentials`(api · queries · write-schema · write-error에 셋 추가)
+- [x] "API 연동" 카드에 요청 서명 구역 — 상태(미발급 / 선택 / 필수) · 마지막 발급 시각 · 서명 키 발급(교체) · 서명 키 보기 · 서명 필수 켜기/끄기(사유)
+- [x] 다섯 사전 · 테스트 · README 테스트 표 · `CLAUDE.md`
+- [x] 완료 조건: `format:check` · `typecheck` · `lint` · `test` · `build` · 브라우저(백엔드 모드)에서 발급 → 보기 → 필수 켜기 → 끄기 → 교체
 
 ## 통합 검증 (상위 폴더)
 - [ ] 화면에서 발급한 서명 키로 서명한 호출 200 → 화면에서 필수를 켜면 서명 없는 호출 401
-- [ ] ERD · 로드맵 · `CLAUDE.md`
+  - **한 에이전트로 이어서는 하지 않았다.** 화면 → 관리자 API(에이전트 5 · 브라우저)와 관리자 API → 에이전트 API 판정(에이전트 3 · 스크립트)을 따로 확인했다. 화면은 같은 관리자 API 셋을 부른다.
+- [x] ERD · 로드맵 · `CLAUDE.md`
 
 ## 세션 로그
 - 2026-12-14 워크스페이스 — 적용 방식 · 저장 · 재전송 방지를 사용자에게 묻고 계획서를 썼다. 다음은 xgs-api-v2 시그니처 PR.
+- 2026-12-14 xgs-api-v2 — 시그니처 PR #35(관리자 오퍼레이션 셋 501 · `AgentApiCredential` 필드 셋 · 에이전트 API 스냅샷의 선택 헤더 둘) 머지.
+- 2026-12-14 xgs-api-v2 — 구현 PR #36 머지. V0022 · `SecretCipher` · `RequestSignature` · `AgentAuthService` 네 번째 판정 · `CachedBodyRequest`(멱등 필터와 공유) · 관리자 컨트롤러. 통합 테스트 포함 빌드 463건 실패 0, 스냅샷 변화 없음. 로컬 실 DB(에이전트 3): 미발급(서명 없이 200 · 서명을 보내면 401 · 필수 켜기 422) → 발급(서명 없이 200 · 맞는 서명 200 · 틀린 서명 401 · 헤더 하나만 401) → 필수(서명 없이 401 · 시각 ±400초 401 · −200초 200 · 밀리초 401 · 쿼리스트링은 받은 그대로 서명해야 200 · 다른 경로에 붙인 서명 401) → 교체(옛 서명 401 · 새 서명 200) → API 키 교체 후에도 서명 키 · 필수 유지 → 필수 끄기. `hmac_secret`은 `v1:` 암호문, 서명 키 원문은 `audit_log` · Redis `idem:*` · 두 앱 로그에 0건. `ops1`은 조회 200 · 나머지 셋 403.
+- 2026-12-14 admin-frontend-v2 — PR #99 머지. 카드 안의 요청 서명 구역(`agent-signature-section.tsx`). 검사 다섯 통과(274 파일 · 1985건). 브라우저(백엔드 모드 · 에이전트 5): 발급(빈 사유 막힘) → "선택" → 필수 켜기 → "필수" → 서명 키 보기(읽기 전용 · 닫으면 DOM에 없음) → 교체(값이 바뀌고 필수 유지) → 끄기.
+- 2026-12-14 워크스페이스 — 마감. **확인하지 못한 것**: 실제 마우스 클릭(도구의 클릭이 페이지에 닿지 않아 스크립트 `click()`으로 몰았다) · 클립보드 복사 · 본문이 있는 서명 요청을 실제 서버로(에이전트 API에 POST 오퍼레이션이 아직 없다 — `AgentSignatureApiTest`의 테스트용 컨트롤러로만 확인) · GitHub Actions(조직에서 막힘) · 운영 프록시가 경로 · 쿼리스트링을 그대로 넘기는지. **운영에 필요한 것**: 두 앱에 같은 `XS_SECRET_KEY`(로컬은 `.env.example`의 개발용 값을 `.env`에 더한다).
