@@ -91,10 +91,10 @@ erDiagram
   }
   agent_api_credential {
     bigint agent_id PK, FK
-    text api_key UK "헤더 API-KEY · 평문(양방향 동일 키) · 계획서 0011"
+    text api_key UK "헤더 API-KEY · 평문(양방향 동일 키) · 계획서 0011 · 발급 = 교체(xsk_ + 16진 40자 · 서버 생성) 계획서 0012"
     text hmac_secret "개선 2"
     text callback_url "심리스 콜백"
-    jsonb allowed_ips "IP · CIDR 배열 · 비면 전부 거부"
+    jsonb allowed_ips "IP · CIDR 배열 · 비면 전부 거부 · 관리자 API가 통째로 교체(최대 50) 계획서 0012"
     bool seamless_assist_on
     timestamptz rotated_at
   }
