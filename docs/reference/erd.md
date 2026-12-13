@@ -26,7 +26,7 @@
 
 ## 01 도메인 지도
 
-아홉 도메인, 62개 테이블(충전 ④가 `exchange_rate`를 더했다 · V0018 · 2026-12-12). 화살표는 “참조한다”. 굵은 것이 자산 로그 — 잔액·집계는 전부 여기서 다시 만들 수 있다.
+아홉 도메인, 64개 테이블(충전 ④가 `exchange_rate`를 더했다 · V0018 · 2026-12-12 / 일일 원장 점검이 `ledger_check_run` · `ledger_check_issue`를 더했다 · V0020 · 2026-12-13 — 아래 그림에는 없다 · §08). 화살표는 “참조한다”. 굵은 것이 자산 로그 — 잔액·집계는 전부 여기서 다시 만들 수 있다.
 
 ```mermaid
 flowchart LR
@@ -534,6 +534,8 @@ CANCEL             원본의 각 줄을 역부호로 · 원본 참조 필수
 - **현재값** — 잔액 테이블의 `balance` = `last_log_id`가 가리키는 줄의 `balance_after`.
 - **내부 이동** — 같은 `transfer_id`의 두 줄은 `amount` 합이 0이고 통화가 같다.
 - **GAME_WALLET ↔ GAME_WALLET 쌍 0건**(D07) · **선불 WALLET의 `balance_after` < 0인 줄 0건** · **HOLDING·GAME_WALLET의 `balance_after` < 0인 줄 0건**(D15).
+- **2026-12-13 구현(계획서 0009 · 일일 원장 점검).** 워커가 매일 00:30 UTC에 전날(UTC 하루)을 검사한다 — **월렛 줄의** 체인(앞 순번의 줄이 있다 · 뒤 잔액이 이어진다 · 순번 1은 0에서 시작 · 같은 순번이 둘이 아니다) · 현재값(모든 통화 잔액 행) · 내부 이동. 결과는 `ledger_check_run` · `ledger_check_issue`(§08). 회원 자산의 체인 · 현재값과 음수 잔액 줄의 검사는 아직 없다 — 회원 자산의 줄이 생기면 점검이 `UNCHECKED_ASSET`으로 알린다.
+- **잔액은 줄로 설명되어야 한다.** 잔액을 직접 넣는 곳(개발 시드 · 레거시 이관)은 `OPENING` 줄(순번 1 · 앞 잔액 0)을 함께 넣는다. 줄 없는 잔액은 현재값 검사에 걸린다.
 
 ### GGR은 이렇게 나온다
 
@@ -1114,6 +1116,8 @@ erDiagram
 
 ## 08 집계 · 대사 · 배치
 
+> **2026-12-13 — 대사는 둘이다.** 이 절의 `reconciliation_run` · `reconciliation_diff`는 **게임사와의 대조**(게임사 기준 일자 · 두 축 · G6 — 아직 없다)다. **원장 자체의 점검**(§05의 불변식 · UTC 하루 · G2)은 `ledger_check_run` · `ledger_check_issue`(V0020 · 계획서 0009)에 따로 남는다 — 아래 그림에는 없고 테이블 목록에 있다.
+
 집계는 **UTC 15분 버킷**이다. 축은 **전체 · 에이전트 · 회원 · 게임사 · 게임 · 게임 타입** 여섯이고, 버킷 테이블은 둘 — `agg_bucket`(에이전트 × 게임사 × 게임)과 `agg_member_bucket`(거기에 회원). 전체는 에이전트 합, 게임 타입·카테고리는 게임 행에서 오는 속성이라 별도 테이블이 없다. 일·주·월은 조회 시 에이전트 타임존으로 경계를 계산해 버킷을 합산한 것이고, 별도 일별·월별 테이블은 없다(D17). 버킷은 `game_transaction`에서 채우고, 금액 기준 GGR은 `asset_log` 합산이 진실이다 — 둘이 어긋나면 버킷을 다시 만든다. 자주 보는 구간만 `agg_day_cache`에 두되 타임존이 바뀌면 그 에이전트 것을 버린다. 대사는 게임사 기준 일자로 하고 에이전트 타임존과 섞지 않는다.
 
 ```mermaid
@@ -1528,6 +1532,8 @@ DB는 기록하고, Redis는 판정한다. 아래 여덟 패턴이 전부이고 
 |  | provider_history_job | PK job_id | 수집 배치 |
 |  | reconciliation_run | PK run_id · UK (provider_code, provider_biz_date) | G6 |
 |  | reconciliation_diff | PK diff_id | 두 축 분리 대조 |
+|  | ledger_check_run | PK run_id · check_date(UTC 하루) · status RUNNING\|CLEAN\|DIFF\|FAILED · 같은 날을 다시 돌리면 행이 더 생긴다 (V0020) | G2 · 계획서 0009 |
+|  | ledger_check_issue | PK issue_id · FK run_id · kind CHAIN_GAP\|CHAIN_BREAK\|DUPLICATE_SEQ\|BALANCE_MISMATCH\|TRANSFER_UNBALANCED\|UNCHECKED_ASSET · **append-only** · `asset_log`로의 하드 FK 없음 | G2 · 계획서 0009 |
 |  | retention_policy | PK table_name · retain_days ≥ min_days · 사유 필수 · 거래 기본 60일 | 보존 정책 |
 | 관리자 | admin_user | PK admin_id · UK login_id | D10 |
 |  | agent_admin_user | PK agent_admin_id · UK (agent_id, login_id) | D10 D16 |
