@@ -93,7 +93,7 @@ erDiagram
     bigint agent_id PK, FK
     text api_key UK "헤더 API-KEY · 평문(양방향 동일 키) · 계획서 0011 · 발급 = 교체(xsk_ + 16진 40자 · 서버 생성) 계획서 0012"
     text hmac_secret "요청 서명의 서명 키 · AES-256-GCM 암호문(v1: · 키는 XS_SECRET_KEY) · 서버 생성 xss_ + 16진 64자 · 계획서 0013"
-    text callback_url "심리스 콜백"
+    text callback_url "심리스 콜백의 기준 주소 · 심리스 에이전트만 · 정돈해 저장 (계획서 0015)"
     jsonb allowed_ips "IP · CIDR 배열 · 비면 전부 거부 · 관리자 API가 통째로 교체(최대 50) 계획서 0012"
     bool seamless_assist_on
     timestamptz rotated_at
