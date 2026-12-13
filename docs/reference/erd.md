@@ -1199,7 +1199,7 @@ erDiagram
   exposure_snapshot {
     bigint master_id PK, FK "wallet_master"
     text currency PK
-    timestamptz snapshot_at PK "UTC 일 1회"
+    timestamptz snapshot_at PK "UTC 일 1회 · 그 날의 00:00"
     numeric exposure "Σ|음수 월렛 통화 잔액| · 마스터 단위"
     numeric credit_limit "당시 임계"
   }
@@ -1478,6 +1478,8 @@ DB는 기록하고, Redis는 판정한다. 아래 여덟 패턴이 전부이고 
 | idem:{scope} | 응답 스냅샷 · 성공(2xx)만 · TTL 24h (처리 중 표시는 5분) | 멱등 키 단기 캐시. 관리자 쓰기의 `scope`는 관리자 + 메서드 + 경로 + 키다. 콜백의 최종 판정은 `game_txn_dedup` PK, 관리자 쓰기는 요청 테이블 unique. **결정(2026-12-11 · 계획서 0006): 요청 테이블이 없는 쓰기(월렛 설정)는 Redis가 유일한 판정이다** — Redis가 비면 24시간 안의 재시도가 다시 실행될 수 있고(그룹 만들기는 중복 그룹), 운영자 화면의 설정 쓰기라 받아들인다. 돈이 움직이는 쓰기는 요청 테이블 unique를 둔다 | game_txn_dedup · charge_request 등 (월렛 쓰기는 없음) |
 
 > **여신 노출 카운터는 없다.** 후불은 판정을 하지 않으므로(D05) 실시간 카운터를 유지할 이유가 없다. 노출액은 `wallet_currency`에서 **마스터 단위**로 집계하고 `exposure_snapshot`에 일 1회 남긴다.
+>
+> **구현(2026-12-13 · 계획서 0010).** 노출액 = 그 마스터의 통화 잔액 행 가운데 음수인 것의 절댓값 합(통화별 · 그룹끼리 상계하지 않는다 · 교체되어 없어진 그룹의 행도 센다). 조회는 `GET /admin/exposures`(한도 대비 비율은 서버가 계산 — 노출액 ÷ 한도 · 소수 4자리) · `GET /admin/exposures/{masterId}/snapshots`. 워커가 매일 00:10 UTC에 통화 잔액 행이 있는 마스터 · 통화마다 한 줄을 적는다 — `snapshot_at`은 그 UTC 날의 00:00이고 값은 잡이 돈 순간의 것이다. 0인 줄도 적는다(줄이 없는 날은 잡이 돌지 않은 날). 그 날 줄이 있으면 건드리지 않는다. 값은 DB 기준이다 — Redis `wal:`이 생기면(R5) 순간적으로 다를 수 있다.
 
 ## 12 테이블 카탈로그
 
