@@ -1,6 +1,6 @@
 # 0008 — 그룹 교체 (요율 변경 · R3의 첫 조각)
 
-상태: in-progress(결정 1~8 확정 2026-12-13) · 담당: 계약 TL / 서버 / 프론트 · 마스터플랜: §02 D03 · D22 · ERD: §02 · §05 · §07 · 앞선 계획서: `0003-agent-wallet.md`(설계) · `0006-wallet-write.md`(쓰기 공통 장치) · `0007-charge.md`(원장 쓰기 경로)
+상태: done(2026-12-13 · 결정 1~8 확정 · 시그니처 xgs-api-v2 PR #26 · 서버 PR #27 · 프론트 admin-frontend-v2 PR #96 · 통합 검증 로컬 통과 — GitHub Actions는 조직에서 쓸 수 없어 돌지 않았다) · 담당: 계약 TL / 서버 / 프론트 · 마스터플랜: §02 D03 · D22 · ERD: §02 · §05 · §07 · 앞선 계획서: `0003-agent-wallet.md`(설계) · `0006-wallet-write.md`(쓰기 공통 장치) · `0007-charge.md`(원장 쓰기 경로)
 
 ## 목적 (두 문장)
 요율은 그룹을 만든 뒤 바꿀 수 없다(D03) — 바꾸는 유일한 길인 **그룹 교체**를 API와 화면으로 연다. 한 번의 교체가 게임사 할당을 새 그룹으로 옮기고, 통화별 잔액을 원장 두 줄(`GROUP_CARRY`)로 이월하고, 옛 그룹을 없앤다 — 교체 전후 통화별 총합은 같다(G2).
@@ -18,24 +18,27 @@
 하지 않는 것: Redis `wal:` 갱신과 라우팅 캐시(`wres:`) 삭제 — 둘 다 아직 쓰는 곳이 없다(R3의 나머지 · R5). 진행 중 게임 세션의 처리(세션이 생길 때 — 세션은 실행 때 고정한 통화 행을 끝까지 쓴다). 교체된 그룹의 이력 조회 화면.
 
 ## 계약 변경 — xgs-api-v2 시그니처 PR
-- [ ] `WalletController.replaceGroup`(본문 501) · `ReplaceWalletGroupRequest` · 404(마스터 · 그룹 — 교체되어 없어진 그룹 포함) · 422 `GROUP_HAS_REQUESTED_CHARGE`
-- [ ] `recallCharge` 설명에 결정 4를 적는다(형태는 바뀌지 않는다)
-- [ ] `openapi/admin-api.json` 스냅샷 갱신 (35 오퍼레이션)
+- [x] `WalletController.replaceGroup`(본문 501) · `ReplaceWalletGroupRequest` · 404(마스터 · 그룹 — 교체되어 없어진 그룹 포함) · 422 `GROUP_HAS_REQUESTED_CHARGE`
+- [x] `recallCharge` 설명에 결정 4를 적는다(형태는 바뀌지 않는다)
+- [x] `openapi/admin-api.json` 스냅샷 갱신 (35 오퍼레이션)
 
 ## 서버 — xgs-api-v2
-- [ ] 마이그레이션 `V0019__charge_request_group_ix.sql` — 선결 조건의 쿼리(`wallet_group_id = ? AND charge_status = 'REQUESTED'`)를 위한 부분 인덱스. 테이블은 늘지 않는다
-- [ ] `LedgerService.carryBalance`(두 줄 · 부호 판정 없음) · `WalletCommandService.replaceGroup` · 충전 요청의 그룹 공유 잠금 · 회수의 승계 그룹 찾기
-- [ ] 테스트: 서비스 단위 + API(권한 · 404 · 422 · 감사 로그) · 로컬 DB에서 총합 보존 · 동시 요청
-- [ ] 완료 조건: `gradle updateOpenApi build` · `MigrationIT`(Docker 소켓)
+- [x] 마이그레이션 `V0019__charge_request_group_ix.sql` — 선결 조건의 쿼리(`wallet_group_id = ? AND charge_status = 'REQUESTED'`)를 위한 부분 인덱스. 테이블은 늘지 않는다
+- [x] `LedgerService.carryBalance`(두 줄 · 부호 판정 없음) · `WalletCommandService.replaceGroup` · 충전 요청의 그룹 공유 잠금 · 회수의 승계 그룹 찾기
+- [x] 테스트: 서비스 단위 + API(권한 · 404 · 422 · 감사 로그) · 로컬 DB에서 총합 보존 · 동시 요청
+- [x] 완료 조건: `gradle updateOpenApi build` · `MigrationIT`(Docker 소켓)
 
 ## 프론트 — admin-frontend-v2
-- [ ] `features/wallets`: 교체 대화상자(새 이름 · 새 요율 · 사유 · 무엇이 일어나는지 안내) · 그룹 카드의 "교체" 동작 · 목(규칙 · 이월 · 충전 목의 회수가 승계 그룹을 따라간다)
-- [ ] 사전 5개 언어 · 테스트 · README 테스트 표
-- [ ] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build`
+- [x] `features/wallets`: 교체 대화상자(새 이름 · 새 요율 · 사유 · 무엇이 일어나는지 안내) · 그룹 카드의 "교체" 동작 · 목(규칙 · 이월 · 충전 목의 회수가 승계 그룹을 따라간다)
+- [x] 사전 5개 언어 · 테스트 · README 테스트 표
+- [x] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build`
 
 ## 통합 검증 (상위 폴더)
-- [ ] 실 DB에서: 교체 전후 통화별 총합 · 원장 체인 · 교체 뒤 회수 · `REQUESTED`가 있을 때 거절 · 같은 요청 두 번
-- [ ] ERD §02 · §07 · 로드맵 · 계획서 0003 갱신
+- [x] 실 DB에서: 교체 전후 통화별 총합 · 원장 체인 · 교체 뒤 회수 · `REQUESTED`가 있을 때 거절 · 같은 요청 두 번
+- [x] ERD §02 · §07 · 로드맵 · 계획서 0003 갱신
 
 ## 세션 로그
 - 2026-12-13 워크스페이스 — 계획서를 썼다. 결정 4(회수는 승계 그룹에서)는 사용자 확인을 받았다. 나머지는 ERD §02 · §05 · §07과 0006 · 0007의 관례를 따른 것이다.
+- 2026-12-13 xgs-api-v2 — 시그니처(PR #26 · 35 오퍼레이션)와 구현(PR #27)을 머지했다. `WalletCommandService.replaceGroup` · `LedgerService.carryBalance`(두 줄 · `transfer_id_seq` · 부호 판정 없음) · V0019(부분 인덱스 — 테이블 62 그대로) · 충전 요청의 그룹 공유 잠금(`lockGroupShared`) · 회수의 승계 그룹 찾기(`lockGroupLink`). `gradle updateOpenApi build` · `MigrationIT`(V0019 단언 추가) 통과. **실 DB(PG16 + Redis)에서 확인한 것**: 실행 대기 충전이 있으면 422 · 교체 전후 마스터의 통화별 총합 같음(KRW · USD) · 음수 잔액(−350000) 그대로 이월 · 할당이 스위치 그대로 옮겨짐 · 기본 그룹 승계 · 같은 키 재시도는 Redis 재생, Redis를 비우면 404(두 번 적용되지 않음) · 교체 뒤 회수가 새 그룹에서 빠짐 · 옛 그룹으로의 충전 요청 404 · 새 그룹의 요청은 새 요율. 동시 요청: 교체 3 + 충전 요청 3 → 교체 한 번만 성공, 없어진 그룹을 가리키는 `REQUESTED` 0건 / 교체 2 + 회수 6 → 총합이 기대값과 일치. 불변식 쿼리(없어진 그룹의 잔액 · 할당 · 승계 · transfer 두 줄 합 0 · 원장 체인 · 감사 로그 ↔ 원장) 위반 0건 · 서버 ERROR 로그 0. **확인하지 못한 것**: 동시 요청에서 충전 요청이 교체보다 먼저 잡는 순서는 실행에서 나오지 않았다(순차 실행의 422로만 확인).
+- 2026-12-13 admin-frontend-v2 — PR #96 머지. 그룹 카드의 "교체" → 대화상자(새 이름 · 새 요율 · 사유 필수 · 무엇이 일어나는지 안내) · `GROUP_HAS_REQUESTED_CHARGE`는 대화상자 안에 남긴다 · 목(`walletsDb.replaceGroup` · 충전 목의 회수가 승계 그룹을 따라감) · 사전 5개 언어. CI 순서 통과(266 파일 / 1914 테스트 · 빌드). 브라우저에서 목 모드와 백엔드 모드(xgs-api-v2@d4a9278) 둘 다: 거절 안내 → 충전 실행 뒤 교체 성공(새 그룹 20% · 잔액 이월 · 기본 표시 유지) → 회수가 새 그룹 잔액에서 빠짐 · 충전은 옛 그룹 이름 그대로. **확인하지 못한 것**: 권한이 없는 계정(viewer)의 화면에서 버튼이 감춰지는지는 브라우저에서 확인하지 못했다(그 세션에서 그룹 카드가 그려지지 않았다 — 원인은 보지 않았다). 컴포넌트 테스트가 그 경우를 덮고, API는 그 세션에 403으로 답했다.
+- 2026-12-13 워크스페이스 — **마감.** ERD §02 · §07 · 로드맵 · 계획서 0003 · `CLAUDE.md`를 맞췄다. **남은 것(이 계획서 밖 · R3의 나머지)**: Redis `wal:` 갱신 · 라우팅(`resolveWalletCurrency` · `wres:` 캐시 — 교체 때 지워야 한다) · 진행 중 게임 세션과 교체의 관계(세션이 생길 때) · 일일 대사 최소판 · 노출액. viewer 화면의 그룹 카드가 그려지지 않은 까닭은 따로 봐야 한다.

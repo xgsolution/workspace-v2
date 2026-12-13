@@ -179,7 +179,7 @@ member.agent_id → agent.wallet_master_id → wallet_group_provider (master_id,
 - `wallet_master`: **`UNIQUE (owner_agent_id)`** — 한 에이전트는 마스터 하나만 소유한다. 소유자의 `agent.wallet_master_id`는 **자기 마스터**여야 한다(앱 규칙) — 소유자가 다른 마스터에 소속되는 길이 없다.
 - `agent.wallet_master_id`: 컬럼이 하나라 **에이전트는 구조적으로 하나의 마스터에만** 소속된다. 소속 가능 범위는 **소유자의 하부(자손) 에이전트**뿐이고, `mode`가 소유자와 같아야 한다(C12) — 소속·이동·트리 이동 시 조상 검사(앱 규칙). 소속을 바꾸면 진행 중 세션은 옛 월렛에서 끝나고 새 실행부터 새 월렛이다.
 - `wallet_group`: `UNIQUE (master_id) WHERE deleted_at IS NULL AND is_default` — 활성 기본 그룹은 마스터당 하나. 기본 그룹은 트랜스퍼의 회원 지급(MEMBER_DIST)이 그룹을 지정하지 않을 때 쓰인다(C11).
-- `wallet_group_provider`: **`UNIQUE (master_id, provider_code)`** — 한 게임사는 마스터 안에서 **한 그룹에만** 속한다. 그래야 거래가 그룹을 한 번에 찾는다. `master_id`는 `wallet_group`에서 복제한다(unique가 다른 테이블을 볼 수 없어서). 그룹 교체 시 행은 새 그룹으로 **옮긴다**(물리 이동 · 감사 로그에 이력).
+- `wallet_group_provider`: **`UNIQUE (master_id, provider_code)`** — 한 게임사는 마스터 안에서 **한 그룹에만** 속한다. 그래야 거래가 그룹을 한 번에 찾는다. `master_id`는 `wallet_group`에서 복제한다(unique가 다른 테이블을 볼 수 없어서). 그룹 교체 시 행은 새 그룹으로 **옮긴다**(물리 이동 · 감사 로그에 이력 — `after.providers`). 교체는 한 트랜잭션이다(2026-12-13 구현 · 계획서 0008): 새 그룹 → 할당 이동 → 통화마다 `GROUP_CARRY` 두 줄(옛 행 −잔액 · 새 행 +잔액 · `transfer_id` 공유 · 음수 잔액도 그대로 · 잔액 0인 통화는 줄도 행도 없음) → 옛 그룹 `deleted_at` · `replaced_by_group_id` → 기본 그룹이었으면 새 그룹이 물려받는다.
 - `wallet_currency`: `UNIQUE (group_id, currency)`. `balance`에 CHECK **없음**. 선불의 “≥ 0”은 Redis Lua가 판정하고 위반은 알림 대상(D05). `last_log_id`가 가리키는 `asset_log.balance_after`와 같아야 한다.
 - `wallet_credit`: PK `(master_id, currency)`. 선불·후불은 **마스터 단위**다 — 포인트를 공유하는 에이전트들이 서로 다른 여신 유형일 수 없다.
 - **마스터 간 이동**(DOWN_PAY·UP_COLLECT): 두 마스터의 소유자가 트리에서 조상·자손 관계이고, 양쪽 그룹의 `charge_rate`가 같을 때만. 같은 마스터 안의 에이전트끼리는 이동이 **없다** — 이미 같은 포인트다.
@@ -1107,7 +1107,9 @@ erDiagram
   - 함께 확정한 것(2026-12-12): 이번 충전의 입금액을 더한 총액이 임계를 **넘을 때만** 막는다(같으면 실행된다) · 하부 에이전트의 미수금은 더하지 않는다 · 임계 저장은 `CREDIT_WRITE`, 환율 입력은 `CONFIG_WRITE`(`SUPER`만).
 - **여신 정책이 없는 통화는 선불이다(2026-12-12 확정 · 계획서 0007 결정 11).** 선불이 기본이고 후불은 따로 설정했을 때만이다 — 회수가 잔액을 음수로 만들면 `402` + `10014`.
 - **멱등의 최종 판정은 DB다.** 요청은 `charge_request.idempotency_key` UNIQUE, 회수는 `charge_recall.idempotency_key` UNIQUE(V0017), 실행 · 취소 · 반려 · 입금 확인은 행 잠금 + 상태 검사. Redis의 응답 재생이 비어도 두 번 실행되지 않는다(G5 통합 검증 2026-12-12).
-- **그룹 교체 선결 조건**: 해당 그룹에 `charge_status = 'REQUESTED'`인 요청이 없어야 한다. 결제 대기(PENDING)는 막지 않는다.
+- **그룹 교체 선결 조건**: 해당 그룹에 `charge_status = 'REQUESTED'`인 요청이 없어야 한다. 결제 대기(PENDING)는 막지 않는다. 판정의 쿼리는 부분 인덱스 `charge_request_group_requested_ix (wallet_group_id) WHERE charge_status = 'REQUESTED'`(V0019)를 쓴다.
+  - **2026-12-13 구현(계획서 0008).** 충전 요청은 그룹 행을 공유 잠금으로 읽고 교체는 쓰기 잠금으로 잡는다 — 교체가 판정한 뒤에 그 그룹으로 새 요청이 들어오지 못한다.
+  - **교체된 그룹에서 실행한 충전의 회수는 승계 그룹의 잔액에서 뺀다(2026-12-13 확정).** 충전은 그대로 옛 그룹을 가리키고(요율 스냅샷 · 표시), 회수의 원장 줄만 `replaced_by_group_id`를 끝까지 따라간 살아 있는 그룹의 통화 잔액에 적힌다.
 - `settlement_statement`가 CONFIRMED이면 `snapshot`·금액 컬럼은 갱신 금지. PAID로 갈 때 `asset_log`에 SETTLEMENT_PAYOUT 한 줄.
 
 ## 08 집계 · 대사 · 배치
