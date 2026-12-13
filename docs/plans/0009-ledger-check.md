@@ -1,6 +1,6 @@
 # 0009 — 일일 원장 점검 (일일 대사의 최소판 · R3)
 
-상태: in-progress(결정 1~9는 2026-12-13에 작업하며 정한 기본값 — 다르게 원하면 고친다) · 담당: 서버 · 마스터플랜: §03 대사 · G2("자산 로그 체인 단절 0건") · ERD: §05 "불변식 — 무엇을 대사하는가" · 앞선 계획서: `0007-charge.md`(원장 쓰기 경로) · `0008-group-replace.md`(이월 두 줄)
+상태: done(2026-12-13 · xgs-api-v2 PR #28 · 로컬 검증 통과 — GitHub Actions는 조직에서 쓸 수 없어 돌지 않았다 · 결정 1~9는 작업하며 정한 기본값 — 다르게 원하면 고친다) · 담당: 서버 · 마스터플랜: §03 대사 · G2("자산 로그 체인 단절 0건") · ERD: §05 "불변식 — 무엇을 대사하는가" · 앞선 계획서: `0007-charge.md`(원장 쓰기 경로) · `0008-group-replace.md`(이월 두 줄)
 
 ## 목적 (두 문장)
 원장은 트리거 없이 앱이 지키므로, 어긋났을 때 **알아채는 것**이 두 번째 방어선이다(마스터플랜 위험 표). 워커가 하루에 한 번 `asset_log`의 불변식을 검사해 결과를 남긴다 — 0007 · 0008에서 손으로 돌리던 쿼리를 배치로 옮긴 것이다.
@@ -33,19 +33,21 @@
 - 없음(결정 1).
 
 ## 서버 — xgs-api-v2
-- [ ] 마이그레이션 `V0020__ledger_check.sql` — 테이블 둘 · CHECK · FK · 앱 계정 권한. `MigrationIT` · `ci.yml` · README의 테이블 수 64
-- [ ] `domain/ledger` — `LedgerCheckRepository`(검사 SQL · 결과 쓰기) · `LedgerCheckService`(실행 한 번) · 단위 테스트
-- [ ] 검사 SQL의 실 DB 테스트(Testcontainers · `integration` 태그) — 깨끗한 원장은 0건 · 깨뜨린 원장은 종류별로 잡힌다
-- [ ] `app-worker` — `LedgerCheckJob`(00:30 UTC · 전날) · 날짜 지정 실행
-- [ ] 개발 시드의 `OPENING` 줄(결정 5)
-- [ ] 완료 조건: `gradle updateOpenApi build`(스냅샷 변화 없음) · 통합 테스트 · 로컬 실 DB에서 워커 실행
+- [x] 마이그레이션 `V0020__ledger_check.sql` — 테이블 둘 · CHECK · FK · 앱 계정 권한. `MigrationIT` · `ci.yml` · README의 테이블 수 64
+- [x] `domain/ledger` — `LedgerCheckRepository`(검사 SQL · 결과 쓰기) · `LedgerCheckService`(실행 한 번) · 단위 테스트
+- [x] 검사 SQL의 실 DB 테스트(Testcontainers · `integration` 태그) — 깨끗한 원장은 0건 · 깨뜨린 원장은 종류별로 잡힌다
+- [x] `app-worker` — `LedgerCheckJob`(00:30 UTC · 전날) · 날짜 지정 실행
+- [x] 개발 시드의 `OPENING` 줄(결정 5)
+- [x] 완료 조건: `gradle updateOpenApi build`(스냅샷 변화 없음) · 통합 테스트 · 로컬 실 DB에서 워커 실행
 
 ## 프론트 — admin-frontend-v2
 - 없음(결정 1).
 
 ## 통합 검증 (상위 폴더)
-- [ ] 실 DB: 시드 → 충전 실행 · 회수 · 그룹 교체 뒤 점검이 `CLEAN` · 잔액을 손으로 어긋나게 한 뒤 `DIFF`와 그 줄
-- [ ] ERD §05 · §08 · 테이블 목록 · 로드맵 · `CLAUDE.md`의 테이블 수
+- [x] 실 DB: 시드 → 충전 실행 · 회수 · 그룹 교체 뒤 점검이 `CLEAN` · 잔액을 손으로 어긋나게 한 뒤 `DIFF`와 그 줄
+- [x] ERD §05 · §08 · 테이블 목록 · 로드맵 · `CLAUDE.md`의 테이블 수
 
 ## 세션 로그
 - 2026-12-13 워크스페이스 — 계획서를 썼다. 다음은 xgs-api-v2 구현.
+- 2026-12-13 xgs-api-v2 — PR #28 머지. V0020(테이블 둘 · 64) · `LedgerCheckRepository` · `LedgerCheckService` · `app-worker`의 `LedgerCheckJob`(00:30 UTC · 전날 · `XS_LEDGER_CHECK_DATE`) · 개발 시드의 `OPENING` 줄. `gradle updateOpenApi build`(스냅샷 변화 없음) · `MigrationIT` · `LedgerCheckRepositoryIT` 11건(실제 PG16 — 시드 CLEAN · 원장을 거친 쓰기 CLEAN · 종류 여섯이 각각 잡힘) 통과. **실 DB(PG16 + Redis · 앱 계정)에서 워커 jar로 확인한 것**: 시드 `CLEAN`(3줄) → 충전 실행 1 · 회수 7 · 그룹 교체 4(이월 14줄 · 동시 요청 포함) 뒤 `CLEAN`(25줄) → 잔액 행만 +1 → `DIFF` · `BALANCE_MISMATCH` 한 줄(기대 1324000.5 · 실제 1324001.5) · ERROR 로그 → 되돌린 뒤 `CLEAN`. **확인하지 못한 것**: 정기 실행(00:30 UTC 크론)이 실제로 도는 것(날짜 지정 실행과 전날 계산의 단위 테스트로만) · 실 DB에서 체인 · 내부 이동이 깨진 경우(통합 테스트의 컨테이너 DB에서만 깨뜨렸다) · 큰 원장에서의 실행 시간.
+- 2026-12-13 워크스페이스 — **마감.** ERD §05 · §08 · 테이블 목록(64) · 로드맵 · `CLAUDE.md`를 맞췄다. **남은 것(이 계획서 밖)**: 조회 API · 화면 · 알림 연동(R6) · 회원 자산의 체인과 현재값(R5에서 회원 자산을 적을 때 — 그때까지는 `UNCHECKED_ASSET`이 알려 준다) · 체인 검사의 탐침 범위 좁히기(R5) · 워커 둘의 중복 실행 락(R6) · 게임사와의 대조(R6 · G6).
