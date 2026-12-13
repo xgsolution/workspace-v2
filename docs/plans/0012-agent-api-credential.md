@@ -1,6 +1,6 @@
 # 0012 — 에이전트 API 키 발급 · 교체 · 허용 IP 관리
 
-상태: agreed(2026-12-14 · 결정 1~11은 작업하며 정한 기본값 — 다르게 원하면 고친다) · 담당: 계약 · 서버 · 프론트 · 앞선 계획서: 0011(API 키 인증) · ERD: §02 `agent_api_credential` · 마스터플랜: D16 · §04
+상태: done(2026-12-14 · 결정 1~11은 작업하며 정한 기본값 — 다르게 원하면 고친다) · 담당: 계약 · 서버 · 프론트 · 앞선 계획서: 0011(API 키 인증) · ERD: §02 `agent_api_credential` · 마스터플랜: D16 · §04
 
 ## 목적 (두 문장)
 0011로 에이전트 API가 키와 허용 IP를 판정하게 됐지만, 그 값을 넣는 길이 DB 직접 수정뿐이다. 관리자 사이트에서 키를 발급 · 교체하고 허용 IP를 고칠 수 있게 한다 — 무엇을 누가 왜 바꿨는지 감사 로그에 남기면서.
@@ -28,27 +28,38 @@
 - 에이전트 관리자(`AGENT_ADMIN`)가 자기 에이전트의 것만 보게 하는 행 단위 범위는 관리자 API 전체에 아직 없다 — 이 계획서도 만들지 않는다.
 
 ## 계약 변경 — xgs-api-v2 시그니처 PR
-- [ ] `GET /admin/agents/{agentId}/api-credential` — `getAgentApiCredential` · `AGENT_READ` → `AgentApiCredential`(`agentId` · `agentName` · `agentStatus` · `keyIssued` · `keyHint?` · `rotatedAt?` · `allowedIps[]` · `allowsAnyIp`) · 404
-- [ ] `POST …/api-credential/key` — `issueAgentApiKey` · `AGENT_API_KEY` · 본문 `IssueAgentApiKeyRequest`(`reason`) → `AgentApiCredential` · 404
-- [ ] `GET …/api-credential/key` — `revealAgentApiKey` · `AGENT_API_KEY` → `AgentApiKey`(`agentId` · `apiKey`) · 404 · 422 `API_KEY_NOT_ISSUED`
-- [ ] `PUT …/api-credential/allowed-ips` — `setAgentAllowedIps` · `AGENT_API_KEY` · 본문 `SetAgentAllowedIpsRequest`(`allowedIps[]` ≤ 50 · `reason`) → `AgentApiCredential` · 404 · 422 `ALLOWED_IP_INVALID`
-- [ ] 본문 501 · `openapi/admin-api.json` 갱신 → 프론트 리뷰 → 머지
+- [x] `GET /admin/agents/{agentId}/api-credential` — `getAgentApiCredential` · `AGENT_READ` → `AgentApiCredential`(`agentId` · `agentName` · `agentStatus` · `keyIssued` · `keyHint?` · `rotatedAt?` · `allowedIps[]` · `allowsAnyIp`) · 404
+- [x] `POST …/api-credential/key` — `issueAgentApiKey` · `AGENT_API_KEY` · 본문 `IssueAgentApiKeyRequest`(`reason`) → `AgentApiCredential` · 404
+- [x] `GET …/api-credential/key` — `revealAgentApiKey` · `AGENT_API_KEY` → `AgentApiKey`(`agentId` · `apiKey`) · 404 · 422 `API_KEY_NOT_ISSUED`
+- [x] `PUT …/api-credential/allowed-ips` — `setAgentAllowedIps` · `AGENT_API_KEY` · 본문 `SetAgentAllowedIpsRequest`(`allowedIps[]` ≤ 50 · `reason`) → `AgentApiCredential` · 404 · 422 `ALLOWED_IP_INVALID`
+- [x] 본문 501 · `openapi/admin-api.json` 갱신 → 프론트 리뷰 → 머지
 
 ## 서버 — xgs-api-v2
-- [ ] V0021 — 권한 `AGENT_API_KEY`(SUPER). 테이블 · 인덱스 변화 없음
-- [ ] `domain/agent` — `AgentCredentialService`(조회 · 발급 · 원문 · 허용 IP) · 리포지토리 쓰기(행 잠금 → upsert) · `IpAllowlist`의 항목 검사 · 키 생성기 · 단위 테스트 · 실 DB 테스트
-- [ ] 컨트롤러 구현 · 감사 로그의 대상 · 사유 · 앞뒤 · `Cache-Control: no-store` · API 테스트
-- [ ] 완료 조건: 통합 테스트 포함 빌드 · 로컬 실 DB에서 **관리자 API로 발급한 키가 에이전트 API에서 먹고, 교체하면 옛 키가 401, 허용 IP를 바꾸면 다음 호출부터 판정이 바뀐다**
+- [x] V0021 — 권한 `AGENT_API_KEY`(SUPER). 테이블 · 인덱스 변화 없음
+- [x] `domain/agent` — `AgentCredentialService`(조회 · 발급 · 원문 · 허용 IP) · 리포지토리 쓰기(행 잠금 → upsert) · `IpAllowlist`의 항목 검사 · 키 생성기 · 단위 테스트 · 실 DB 테스트
+- [x] 컨트롤러 구현 · 감사 로그의 대상 · 사유 · 앞뒤 · `Cache-Control: no-store` · API 테스트
+- [x] 완료 조건: 통합 테스트 포함 빌드 · 로컬 실 DB에서 **관리자 API로 발급한 키가 에이전트 API에서 먹고, 교체하면 옛 키가 401, 허용 IP를 바꾸면 다음 호출부터 판정이 바뀐다**
 
 ## 프론트 — admin-frontend-v2
-- [ ] `pnpm api:sync` · `features/agent-credentials/`(schema · api · queries · write-schema · 목 DB · 목 라우트 셋)
-- [ ] 에이전트 상세 화면에 "API 연동" 카드 — 가려진 키 · 마지막 발급 시각 · 허용 IP · 모두 허용 / 전부 거부 안내 · 발급(교체) · 키 보기(복사) · 허용 IP 편집(한 줄에 하나). 쓰기 버튼은 `AGENT_API_KEY`가 있을 때만
-- [ ] 다섯 사전 · 테스트 · README 테스트 표
-- [ ] 완료 조건: `format:check` · `typecheck` · `lint` · `test` · `build` · 브라우저(백엔드 모드)에서 발급 → 보기 → 교체 → 허용 IP 저장
+- [x] `pnpm api:sync` · `features/agent-credentials/`(schema · api · queries · write-schema · write-error) — **목 DB · 목 라우트는 만들지 않았다**: 카드가 붙는 에이전트 상세가 백엔드 모드에서만 열린다(목 모드 `notFound()`)
+- [x] 에이전트 상세 화면에 "API 연동" 카드 — 가려진 키 · 마지막 발급 시각 · 허용 IP · 모두 허용 / 전부 거부 안내 · 발급(교체) · 키 보기(복사) · 허용 IP 편집(한 줄에 하나). 쓰기 버튼은 `AGENT_API_KEY`가 있을 때만
+- [x] 다섯 사전 · 테스트 · README 테스트 표
+- [x] 완료 조건: `format:check` · `typecheck` · `lint` · `test` · `build` · 브라우저(백엔드 모드)에서 발급 → 보기 → 교체 → 허용 IP 저장
 
 ## 통합 검증 (상위 폴더)
-- [ ] 화면에서 발급한 키로 에이전트 API 200 → 교체 뒤 옛 키 401 · 새 키 200 → 허용 IP를 비우면 10007 → 감사 로그에 네 줄(원문 없음)
-- [ ] ERD · 로드맵 · `CLAUDE.md`
+- [x] 화면에서 발급한 키로 에이전트 API 200 → 교체 뒤 옛 키 401 · 새 키 200 → 허용 IP를 비우면 10007 → 감사 로그에 네 줄(원문 없음)
+- [x] ERD · 로드맵 · `CLAUDE.md`
 
 ## 세션 로그
 - 2026-12-14 워크스페이스 — 계획서를 썼다. 다음은 xgs-api-v2 시그니처 PR.
+- 2026-12-14 xgs-api-v2 — 시그니처 PR #33(오퍼레이션 넷 · DTO 넷 · 스냅샷) → 구현 PR #34. `AgentCredentialService`(발급 = 교체 · 원문 · 허용 IP) · `IpAllowlist.isValidEntry` / `allowsAny`(저장할 때의 검사와 호출할 때의 판정이 같은 읽기) · V0021(`AGENT_API_KEY` — SUPER). 통합 테스트 포함 빌드 통과(`AgentCredentialServiceTest` 13 · `AgentCredentialServiceIT` 7 · `IpAllowlistTest` 10 · `AgentCredentialApiTest` 6). 스냅샷은 시그니처 그대로.
+- 2026-12-14 xgs-api-v2 — 로컬 실 DB + 두 API jar(에이전트 3): 미발급 조회 200 · 원문 422 `API_KEY_NOT_ISSUED` → 발급 → 에이전트 API 10007(허용 IP 없음) → 허용 IP 저장(중복 · 공백 정리) → 200 → 읽을 수 없는 항목 422 `ALLOWED_IP_INVALID`(값 그대로) → 교체 → 옛 키 401 · 새 키 200 → **같은 멱등 키로 교체를 다시 보내면 재생**(키가 한 번만 바뀐다) → 허용 IP 비움 → 10007. 없는 에이전트 404 · 사유 없음 400 · 운영자(ops1)는 조회 200, 나머지 셋 403. 키 원문이 남은 곳: `audit_log` 0줄 · Redis `idem:*` 0건 · 관리자 API 로그 0줄. 원문 응답의 `Cache-Control: no-store` 확인.
+- 2026-12-14 admin-frontend-v2 — PR #98. 에이전트 상세의 "API 연동" 카드(`features/agent-credentials`). 키 원문은 "키 보기"를 누를 때만 받고 캐시에 두지 않는다. 전체 검사 통과(273 파일 · 1971 테스트 · build). 브라우저(백엔드 모드 · 에이전트 5): 발급 → 틀린 항목은 서버가 거절(대화상자 유지) → 허용 IP 저장 → 키 보기(닫으면 DOM 에 남지 않음) → 교체 → **화면에 보인 키로 에이전트 API 200**.
+- 2026-12-14 워크스페이스 — 마감. ERD §02 · 로드맵 · `CLAUDE.md` 를 고쳤다.
+
+### 확인하지 못한 것 · 남긴 것
+- 브라우저 확인은 요소의 `click()`으로 몰았다 — 이 세션에서 자동화 도구의 마우스 클릭이 페이지에 닿지 않았다. 실제 마우스 클릭과 클립보드 복사는 사람이 한 번 눌러 봐야 한다.
+- GitHub Actions(조직에서 막혀 있다).
+- 교체의 멱등은 Redis 재생에만 기댄다 — 재생이 비어 있을 때 같은 요청이 다시 오면 한 번 더 교체된다(돈은 움직이지 않고, "키 보기"가 지금 키를 보여 준다).
+- 교체 유예 기간 · 키 폐기(발급 없이 지우기) · 콜백 URL · HMAC 은 범위 밖 그대로다.
+- 로컬 DB 는 시드 상태로 되돌렸다(확인에 쓴 에이전트 3 · 5 의 연동 정보 행 삭제 · `idem:*` 삭제). `audit_log` 의 줄은 append-only 라 남아 있다.
