@@ -1,6 +1,6 @@
 # 0014 — 에이전트 API 호출 횟수 제한 (에이전트 단위 429)
 
-상태: agreed(2026-12-14 · 결정 1 · 2 · 3 · 4는 사용자가 고름 — 나머지는 작업하며 정한 기본값, 다르게 원하면 고친다) · 담당: 계약 · 서버 · 프론트 · 앞선 계획서: 0011(API 키 인증) · 0012(키 · 허용 IP 관리) · 0013(요청 서명) · ERD: §02 `agent_api_credential` · 마스터플랜: 대외 API 개선 ⑥
+상태: done(2026-12-14 · 결정 1 · 2 · 3 · 4는 사용자가 고름 — 나머지는 작업하며 정한 기본값, 다르게 원하면 고친다) · 담당: 계약 · 서버 · 프론트 · 앞선 계획서: 0011(API 키 인증) · 0012(키 · 허용 IP 관리) · 0013(요청 서명) · ERD: §02 `agent_api_credential` · 마스터플랜: 대외 API 개선 ⑥
 
 ## 목적 (두 문장)
 레거시는 같은 URL을 초당 100회 넘게 부른 **IP를 24시간 차단**했다 — 정상 트래픽이 하루 동안 끊길 수 있고, 지금 V2에는 호출 횟수 제한이 아예 없다. 에이전트 단위로 세어 넘친 호출만 `429 + Retry-After`로 돌려보내고, 창이 지나면 저절로 풀리게 한다.
@@ -29,34 +29,39 @@
 - 한 오퍼레이션에 몰린 호출이 그 에이전트의 다른 오퍼레이션도 막는다(결정 3).
 - IP 제한은 키 대입을 "막는" 것이 아니다 — 한도를 넘은 IP도 맞는 키를 넣으면 통과한다(결정 4). 키 대입의 방어는 키의 길이(160비트)이고, 이 제한은 틀린 키로 계속 두드리는 호출자에게 물러나라고 알리는 것이다. 한도를 넘은 뒤에도 틀린 키마다 DB 조회가 한 번 든다.
 - 기본 한도는 관리자 API(조회 응답의 `effectiveRateLimitPerSecond`)와 에이전트 API(실제 판정)가 각자의 환경 설정에서 읽는다 — 두 앱에 다른 값을 주면 화면에 적힌 값과 실제가 달라진다.
-- Redis가 죽어 있는 동안에는 제한이 없다(결정 8).
+- Redis가 죽어 있는 동안에는 제한이 없고(결정 8), **호출마다 Redis 제한 시간(1초)만큼 늦어진다** — 로컬에서 1.01초였다. 더 줄이려면 연결이 끊긴 동안 카운터를 건너뛰는 차단기가 필요하다(하지 않았다).
+- 키 없이 에이전트 API를 두드리는 헬스 체크는 그 IP의 인증 실패로 세어진다(그 IP의 인증 실패가 401 → 429로 바뀔 뿐이다).
 - 프록시 뒤에서 `XS_FORWARD_HEADERS`가 맞지 않으면 모든 호출의 IP가 프록시 것이 되어, 한 호출자의 틀린 키가 모두의 인증 실패를 429로 바꾼다(0011의 한계와 같은 뿌리).
 
 ## 계약 변경 — xgs-api-v2 시그니처 PR
-- [ ] `ErrorCode.TOO_MANY_REQUESTS(10016, 429, "Too many requests")`
-- [ ] `PUT /admin/agents/{agentId}/api-credential/rate-limit` — `setAgentRateLimit` · `AGENT_API_KEY` · 본문 `SetAgentRateLimitRequest`(`limitPerSecond?` · `reason`) → `AgentApiCredential` · 400 · 404
-- [ ] `AgentApiCredential`에 `rateLimitPerSecond?` · `effectiveRateLimitPerSecond`
-- [ ] 에이전트 API 스냅샷(`agent-api.json`) — 모든 오퍼레이션에 429(10016 · `Retry-After`)
-- [ ] 본문 501 · `openapi/*.json` 갱신 → 프론트 리뷰 → 머지
+- [x] `ErrorCode.TOO_MANY_REQUESTS(10016, 429, "Too many requests")`
+- [x] `PUT /admin/agents/{agentId}/api-credential/rate-limit` — `setAgentRateLimit` · `AGENT_API_KEY` · 본문 `SetAgentRateLimitRequest`(`limitPerSecond?` · `reason`) → `AgentApiCredential` · 400 · 404
+- [x] `AgentApiCredential`에 `rateLimitPerSecond?` · `effectiveRateLimitPerSecond`
+- [x] 에이전트 API 스냅샷(`agent-api.json`) — 모든 오퍼레이션에 429(10016 · `Retry-After`)
+- [x] 본문 501 · `openapi/*.json` 갱신 → 프론트 리뷰 → 머지
 
 ## 서버 — xgs-api-v2
-- [ ] V0023 — `agent_api_credential.rate_limit_per_second integer` · CHECK(NULL 또는 1~10000). 새 인덱스 없음
-- [ ] `domain` — 판정(`AgentRateLimiter` — 한도 · 창 · fail-open)과 카운터 포트 · `AgentAuthService`의 순서 · `AgentCredentialService.setRateLimit`
-- [ ] `web-common` — Redis 카운터 · 메모리 카운터(테스트용)
-- [ ] `app-agent-api` — 필터가 429에 `Retry-After`를 싣는다 · Redis 제한 시간 · API 테스트
-- [ ] `app-admin-api` — 컨트롤러 구현 · 감사 로그 · API 테스트
-- [ ] `.env.example` · `application.yml`(`XS_AGENT_RATE_LIMIT` · `XS_AUTH_FAILURE_LIMIT`) · `CLAUDE.md` · `README.md`
-- [ ] 완료 조건: 통합 테스트 포함 빌드 · 로컬 실 DB + Redis에서 **기본 한도를 넘긴 호출이 429 + 10016 + `Retry-After` → 1초 뒤 200 → 에이전트별 한도를 낮추면 그 값에서 429 → null로 되돌리면 기본값 → 틀린 키를 한도 넘게 넣으면 429, 같은 IP의 맞는 키는 200 → Redis를 멈추면 200**
+- [x] V0023 — `agent_api_credential.rate_limit_per_second integer` · CHECK(NULL 또는 1~10000). 새 인덱스 없음
+- [x] `domain` — 판정(`AgentRateLimiter` — 한도 · 창 · fail-open)과 카운터 포트 · `AgentAuthService`의 순서 · `AgentCredentialService.setRateLimit`
+- [x] `web-common` — Redis 카운터 · 메모리 카운터(테스트용)
+- [x] `app-agent-api` — 필터가 429에 `Retry-After`를 싣는다 · Redis 제한 시간 · API 테스트
+- [x] `app-admin-api` — 컨트롤러 구현 · 감사 로그 · API 테스트
+- [x] `.env.example` · `application.yml`(`XS_AGENT_RATE_LIMIT` · `XS_AUTH_FAILURE_LIMIT`) · `CLAUDE.md` · `README.md`
+- [x] 완료 조건: 통합 테스트 포함 빌드 · 로컬 실 DB + Redis에서 **기본 한도를 넘긴 호출이 429 + 10016 + `Retry-After` → 1초 뒤 200 → 에이전트별 한도를 낮추면 그 값에서 429 → null로 되돌리면 기본값 → 틀린 키를 한도 넘게 넣으면 429, 같은 IP의 맞는 키는 200 → Redis를 멈추면 200**
 
 ## 프론트 — admin-frontend-v2
-- [ ] `pnpm api:sync` · `features/agent-credentials`(api · write-schema에 추가)
-- [ ] "API 연동" 카드에 호출 한도 구역 — 지금 적용되는 값(서버 값) · 기본값을 따르는지 에이전트별 값인지 · 한도 바꾸기(숫자 또는 비워서 기본값으로 · 사유)
-- [ ] 다섯 사전 · 테스트 · README 테스트 표 · `CLAUDE.md`
-- [ ] 완료 조건: `format:check` · `typecheck` · `lint` · `test` · `build` · 브라우저(백엔드 모드)에서 한도 저장 → 기본값으로 되돌리기
+- [x] `pnpm api:sync` · `features/agent-credentials`(api · write-schema에 추가)
+- [x] "API 연동" 카드에 호출 한도 구역 — 지금 적용되는 값(서버 값) · 기본값을 따르는지 에이전트별 값인지 · 한도 바꾸기(숫자 또는 비워서 기본값으로 · 사유)
+- [x] 다섯 사전 · 테스트 · README 테스트 표 · `CLAUDE.md`
+- [x] 완료 조건: `format:check` · `typecheck` · `lint` · `test` · `build` · 브라우저(백엔드 모드)에서 한도 저장 → 기본값으로 되돌리기
 
 ## 통합 검증 (상위 폴더)
-- [ ] 화면에서 낮춘 한도로 에이전트 API가 429를 낸다
-- [ ] ERD · 로드맵 · `CLAUDE.md`(공통 규칙의 오류 코드 목록)
+- [x] 화면에서 낮춘 한도로 에이전트 API가 429를 낸다
+- [x] ERD · 로드맵 · `CLAUDE.md`(공통 규칙의 오류 코드 목록)
 
 ## 세션 로그
 - 2026-12-14 워크스페이스 — 오류 코드 · 한도 설정 범위 · 세는 단위 · 인증 실패 제한을 사용자에게 묻고 계획서를 썼다. 다음은 xgs-api-v2 시그니처 PR.
+- 2026-12-14 xgs-api-v2 — 시그니처 PR #37(`ErrorCode.TOO_MANY_REQUESTS` · `setAgentRateLimit` 501 · `AgentApiCredential` 필드 둘 · 에이전트 API 스냅샷의 429) 머지.
+- 2026-12-14 xgs-api-v2 — 구현 PR #38 머지. V0023 · `AgentRateLimiter` · `CallCounter`(Redis · 메모리) · `AgentAuthService`의 순서 · 필터의 `Retry-After` · 관리자 컨트롤러. 통합 테스트 포함 빌드 489건 실패 0, 스냅샷 변화 없음. **계획에 없던 변경 하나**: `StrictJsonConfig`가 정수 자리의 JSON 소수를 400으로 거절한다(`limitPerSecond: 1.5`가 1로 저장되는 것을 테스트가 잡았다 — 모든 앱의 정수 필드에 적용된다). 로컬 실 DB + Redis(두 앱을 기본 한도 10 · 인증 실패 한도 8로 띄움 · 에이전트 3): 40회 연속 → 200 10건 · 429 30건(`Retry-After: 1` · 본문 10016) → 1.3초 뒤 200 → 한도 3이면 200 3건 → 1000이면 40건 모두 200 → null이면 다시 10건. 틀린 키 30회 → 401 8건 · 429 22건(`Retry-After` 57) → 같은 IP의 맞는 키 200. 0 · 10001 · 1.5 · 사유 없음 400 · 없는 에이전트 404 · `ops1` 403 · 감사 로그에 앞뒤 값. Redis를 멈추면 200(1.01초) + WARN, 다시 띄우면 제한이 돌아온다. 두 앱 ERROR 0.
+- 2026-12-14 admin-frontend-v2 — PR #100 머지. 카드 안의 호출 한도 구역(`agent-rate-limit-section.tsx`). 검사 다섯 통과(275 파일 · 1998건).
+- 2026-12-14 워크스페이스 — 통합 검증(에이전트 3 하나로 이어서): 화면에 "초당 10회 · 기본값" → 0은 폼이 막음 → 2로 저장 → "초당 2회 · 에이전트별 값" → 에이전트 API 20회 중 200 4건 · 429 16건(창 둘에 걸침 — 결정 5의 한계 그대로) → 비워 저장 → "초당 10회 · 기본값" → 40회 중 200 10건. 마감. **확인하지 못한 것**: 실제 마우스 클릭(스크립트 `click()`으로 몰았다) · 앱 여러 대에서 한 한도인지(로컬은 한 대) · 프록시 뒤에서의 호출 IP · 초당 100회를 넘는 실제 부하(한도를 10으로 낮춰 봤다) · GitHub Actions(조직에서 막힘).

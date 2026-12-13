@@ -99,6 +99,7 @@ erDiagram
     timestamptz rotated_at
     bool signature_required "서명 필수 · 기본 false · 서명 키 없이는 true 불가(CHECK) · V0022"
     timestamptz hmac_rotated_at "서명 키 마지막 발급 · V0022"
+    int rate_limit_per_second "에이전트별 초당 호출 한도 · NULL=기본값 · 1~10000(CHECK) · 넘치면 429 + 10016 · V0023 계획서 0014"
   }
   wallet_master {
     bigint master_id PK
