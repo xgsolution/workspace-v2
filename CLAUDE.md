@@ -61,6 +61,7 @@ cd ../admin-frontend-v2 && pnpm install && pnpm dev  # http://localhost:3000 —
 - API 형태는 백엔드 Swagger 스냅샷(`xgs-api-v2/openapi/`)이 기준이다. 프론트 생성 타입은 손으로 고치지 않는다 — 백엔드를 고치고 재생성.
 - DB 트리거 0. 원장은 `asset_log` append-only. 취소·재정산은 원본 참조 + 새 행.
 - 프론트가 필요한 필드가 Swagger에 없으면 목을 고쳐 넘어가지 않고 `xgs-api-v2`에 시그니처 PR/이슈를 올린다.
+- 에이전트 API: **API 키** — 헤더 `API-KEY`(레거시 그대로) → 에이전트. 호출 IP가 그 에이전트의 허용 목록에 있어야 하고 **목록이 비면 전부 거부**한다. 401 + 10002 = 키, 403 + 10007 = IP, 403 + 10015 = 비활성. 에이전트 ID는 요청에서 받지 않고 인증에서만 읽는다(계획서 0011). 키를 발급 · 교체하는 관리자 API는 아직 없다.
 - 관리자 API: **세션 로그인** — `POST /admin/auth/login` → 세션 쿠키 `XS_SESSION`(Redis). 토큰·Bearer 는 없다. 쿠키는 프론트 서버(Next.js)만 갖고 브라우저는 같은 오리진 `/api/...` 만 부른다. 401 = 세션 끝, 403 = 권한 부족. 목록은 page 방식(`{ items, total, page, pageSize }`)이 기본이고 대용량 목록(게임 거래 · 자산 로그 · 콜백 로그 등)만 커서(`{ items, nextCursor }`).
 
 프론트의 기존 화면은 위 금액·시각 규칙을 아직 따르지 않는다. 기존 화면을 고칠 때 임의로 바꾸지 말고, 해당 영역의 Swagger가 나온 뒤 계획서에 따라 feature 단위로 옮긴다.
