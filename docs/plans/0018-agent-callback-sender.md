@@ -1,6 +1,6 @@
 # 0018 — 에이전트 콜백 전송기 + 연결 시험
 
-상태: agreed(2026-12-14 · 결정 1 · 2 · 3은 사용자가 고름 — 나머지는 작업하며 정한 기본값, 다르게 원하면 고친다) · 담당: 계약 · 서버 · 프론트 · 앞선 계획서: 0015(콜백 URL) · 0017(콜백 서명) · ERD: §06 `agent_callback` · `agent_callback_attempt`
+상태: done(2026-12-14 · 결정 1 · 2 · 3은 사용자가 고름 — 나머지는 작업하며 정한 기본값, 다르게 원하면 고친다) · 담당: 계약 · 서버 · 프론트 · 앞선 계획서: 0015(콜백 URL) · 0017(콜백 서명) · ERD: §06 `agent_callback` · `agent_callback_attempt`
 
 ## 목적 (두 문장)
 심리스 에이전트의 콜백 URL과 서명 규칙은 있지만 콜백을 실제로 보내는 코드가 없다. 게임사 콜백 파이프라인(어댑터 · 세션 · 게임 거래)보다 먼저, **콜백 한 건을 안전하게 보내고 응답을 읽고 기록하는 전송기**를 만들고, 관리자가 화면에서 그 길을 끝까지 확인하는 "연결 시험"을 붙인다.
@@ -41,24 +41,28 @@
 - HTTPS(실제 인증서)로의 전송은 자동 테스트로 확인하지 못한다.
 
 ## 계약 변경 — xgs-api-v2 시그니처 PR
-- [ ] `POST /admin/agents/{agentId}/api-credential/callback-test` — `testAgentCallback` · `AGENT_API_KEY` · 본문 `TestAgentCallbackRequest`(`userId`) → `AgentCallbackTestResult` · 404 · 422 `CALLBACK_URL_NOT_SET`
-- [ ] 본문 501 · `openapi/admin-api.json` 갱신 → 머지
+- [x] `POST /admin/agents/{agentId}/api-credential/callback-test` — `testAgentCallback` · `AGENT_API_KEY` · 본문 `TestAgentCallbackRequest`(`userId`) → `AgentCallbackTestResult` · 404 · 422 `CALLBACK_URL_NOT_SET`
+- [x] 본문 501 · `openapi/admin-api.json` 갱신 → 머지
 
 ## 서버 — xgs-api-v2
-- [ ] `domain/agent`: `AgentCallbackKind` · `AgentCallbackRequest` · `AgentCallbackResult` · `AgentCallbackSender`(전송 · 응답 읽기 · 로그) · `AgentCallbackHttp`(Apache HttpClient 5 · 이름 풀기 검사) · `AgentCallbackLogRepository`
-- [ ] `CallbackUrl.isInternal(InetAddress)` — 저장 규칙과 같은 범위를 풀린 주소에
-- [ ] 설정 `xs.agent-callback.*`(관리자 API · 콜백 앱) · `.env.example` · 콜백 앱의 `xs.secret-key`
-- [ ] 컨트롤러 본문 · 서비스
-- [ ] 테스트: 가짜 HTTP 서버로 결과 일곱 가지 · 헤더(키 · 서명 되검증) · 내부 주소 차단 · 리다이렉트 · 시간 제한 · 실 DB의 로그 두 테이블
-- [ ] 완료 조건: `./gradlew build`(통합 테스트 포함) · 스냅샷 일치 · 실 DB + 실제 HTTP로 연결 시험
+- [x] `domain/agent`: `AgentCallbackKind` · `AgentCallbackRequest` · `AgentCallbackResult` · `AgentCallbackSender`(전송 · 응답 읽기 · 로그) · `AgentCallbackHttp`(Apache HttpClient 5 · 이름 풀기 검사) · `AgentCallbackLogRepository`
+- [x] `CallbackUrl.isInternal(InetAddress)` — 저장 규칙과 같은 범위를 풀린 주소에
+- [x] 설정 `xs.agent-callback.*`(관리자 API · 콜백 앱) · `.env.example` · 콜백 앱의 `xs.secret-key`
+- [x] 컨트롤러 본문 · 서비스
+- [x] 테스트: 가짜 HTTP 서버로 결과 일곱 가지 · 헤더(키 · 서명 되검증) · 내부 주소 차단 · 리다이렉트 · 시간 제한 · 실 DB의 로그 두 테이블
+- [x] 완료 조건: `./gradlew build`(통합 테스트 포함) · 스냅샷 일치 · 실 DB + 실제 HTTP로 연결 시험
 
 ## 프론트 — admin-frontend-v2
-- [ ] `pnpm api:sync` · `agentCredentialApi.testCallback` · 폼 스키마 · 콜백 구역의 버튼과 대화상자 · 사전 5개 언어 · 테스트 · README · `CLAUDE.md`
-- [ ] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build`
+- [x] `pnpm api:sync` · `agentCredentialApi.testCallback` · 폼 스키마 · 콜백 구역의 버튼과 대화상자 · 사전 5개 언어 · 테스트 · README · `CLAUDE.md`
+- [x] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build`
 
 ## 통합 검증 (상위 폴더)
-- [ ] 화면 → 관리자 API → 가짜 에이전트 서버: 헤더 · 서명 · 결과 표시 · 콜백 로그
-- [ ] 로드맵 · ERD · `CLAUDE.md` 갱신
+- [x] 화면 → 관리자 API → 가짜 에이전트 서버: 헤더 · 서명 · 결과 표시 · 콜백 로그
+- [x] 로드맵 · `CLAUDE.md` 갱신(ERD는 바뀐 것이 없다 — V0006의 테이블 그대로)
 
 ## 세션 로그
 - 2026-12-14 워크스페이스 — 범위 · 연결 시험 · 내부 주소 설정을 사용자에게 묻고 계획서를 썼다. POST 콜백의 본문은 레거시 매뉴얼 원문이 없어 범위에서 뺐다. 다음은 xgs-api-v2 시그니처 PR.
+- 2026-12-14 xgs-api-v2 — 시그니처 PR #44(본문 501) → 구현 PR #45. 빌드(통합 테스트 포함) 실패 0 · 551 테스트 · `openapi/`는 #44 그대로. `domain`에 의존성 둘(`httpclient5` · `jackson-databind` — 버전은 Boot BOM). 마이그레이션 · 새 인덱스 없음.
+- 2026-12-14 xgs-api-v2 로컬 확인(실 DB + 관리자 API jar + 호스트의 가짜 에이전트 서버 · 콜백 URL은 DB에 직접 넣음 — 저장 규칙이 내부 주소를 받지 않는다): `SUCCESS`(잔액 `1234.50000000`) · `REJECTED`(HTTP 404 + 10001 · HTTP 200 + 10000) · `INVALID_RESPONSE` · `HTTP_ERROR`(500 · 302 — 리다이렉트를 따라가지 않아 가짜 서버가 받은 요청 수가 그대로) · `TIMEOUT`(9초 뒤 답 → 5초에 끊김). 가짜 서버가 받은 일곱 건 모두 서명 되검증 OK · `API-KEY` 끝 4자 일치 · 유예 중 교체 뒤 `X-Signature-Previous`가 옛 서명 키와 일치. 422 `CALLBACK_URL_NOT_SET`(URL 없음 · 트랜스퍼) · 404 · 400(모양) · `ops1` 403. 콜백 로그 두 테이블에 한 줄씩 · 감사 로그 한 줄 · 키 · 서명 키 원문은 콜백 로그 · 감사 로그 · 앱 로그에 0건. 기본값(내부 주소 거부)으로 다시 띄우면 `BLOCKED_ADDRESS`이고 가짜 서버에 요청 0건 · 밖의 HTTPS 주소(`example.com`)로는 나가서 `HTTP_ERROR` 404.
+- 2026-12-14 admin-frontend-v2 — PR #103. 278 파일 / 2032 테스트 · 빌드 성공. 브라우저(백엔드 모드 · 스크립트로 누름)에서 성공 · 거절 · 읽을 수 없는 응답 · HTTP 오류 · 리다이렉트가 대화상자에 서버 값 그대로 적히는 것, 모양이 틀린 회원 ID는 보내지 않는 것, 결과에 토스트가 없는 것을 확인.
+- 2026-12-14 워크스페이스 — 마감. **확인하지 못한 것**: POST 콜백의 실제 전송(부르는 코드가 없어 단위 · 통합 테스트로만) · 브라우저 확인 때는 키 · 서명 키가 없는 에이전트였다(헤더 · 서명은 curl 확인으로만) · 실제 마우스 클릭 · GitHub Actions. **알게 된 것**: 풀리지 않는 호스트 이름은 컨테이너에서 이름 풀기가 5초를 넘겨 `CONNECT_FAILED`가 아니라 `TIMEOUT`으로 나왔다(빨리 실패하는 환경에서는 `CONNECT_FAILED`) — 화면 문구는 둘 다 주소 확인을 권한다. **남은 것**: POST 콜백의 본문(레거시 매뉴얼의 필드 형식 원문 필요) · 자동 재시도 · 게임사 콜백 파이프라인 · 콜백 로그 조회 화면.
