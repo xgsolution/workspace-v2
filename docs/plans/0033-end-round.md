@@ -1,6 +1,6 @@
 # 0033 — 라운드 종료(end_round)
 
-상태: agreed(2026-12-14 · 사용자에게 따로 묻지 않고 레거시 매뉴얼과 0023의 선례를 따랐다 — 아래 세션 로그) · 담당: 서버 · 앞선 계획서: 0018(전송기 · `END_ROUND` 종류와 경로) · 0019(콜백 재시도) · 0021(콜백 파이프라인) · 0023 · 0024(차감 · 지급 · 취소 · 라운드)
+상태: done(2026-12-14 · xgs-api-v2 #71 · 사용자에게 따로 묻지 않고 레거시 매뉴얼과 0023의 선례를 따랐다 — 아래 세션 로그) · 담당: 서버 · 앞선 계획서: 0018(전송기 · `END_ROUND` 종류와 경로) · 0019(콜백 재시도) · 0021(콜백 파이프라인) · 0023 · 0024(차감 · 지급 · 취소 · 라운드)
 
 ## 목적 (두 문장)
 일부 게임사는 낙첨이면 지급(credit)을 보내지 않고 "라운드가 끝났다"만 알린다 — 지금은 그 통지를 받을 길이 없어 그런 라운드가 열린 채 남는다. 게임사의 라운드 종료 통지를 받아 **열린 라운드를 닫고**, 심리스면 에이전트에게 레거시 형식의 `end_round` 콜백을 보낸다.
@@ -30,17 +30,22 @@
 없다(`openapi/*.json` 그대로). 에이전트가 받는 콜백에 `end_round`가 실제로 나가기 시작한다 — 형식은 레거시 매뉴얼의 것이다.
 
 ## 서버 — xgs-api-v2
-- [ ] `domain/callback`: 라운드 종료의 판정(`GameTxnService.endRound`) · 쓰기(`GameTxnWriter.endRound`) · 본문(`AgentCallbackBodies.endRound`)
-- [ ] `app-callback`: 종류 `END_ROUND` · 진입점의 갈래 · 기준 어댑터의 `end_round`
-- [ ] 테스트: 본문(매뉴얼 형식) · 심리스(닫고 알림 · 답 없음 · 거절 · 답에 잔액 없음) · 트랜스퍼(에이전트를 부르지 않음) · 열린 라운드 없음 · 다른 회원의 라운드 · 세션 없음 · 끝난 세션 · 어댑터 · 진입점 · 실제 DB(통합 테스트)
-- [ ] 완료 조건: `./gradlew build`(통합 테스트 포함) · 실 DB에서 콜백 앱 + 가짜 에이전트로 차감 → end_round → 라운드가 `FINISHED` · 에이전트가 받은 본문 · 콜백 로그 · 재전송 · 에이전트를 내린 채(재시도 큐) · 트랜스퍼 세션 · 원장 점검
+- [x] `domain/callback`: 라운드 종료의 판정(`GameTxnService.endRound`) · 쓰기(`GameTxnWriter.endRound`) · 본문(`AgentCallbackBodies.endRound`)
+- [x] `app-callback`: 종류 `END_ROUND` · 진입점의 갈래 · 기준 어댑터의 `end_round`
+- [x] 테스트: 본문(매뉴얼 형식) · 심리스(닫고 알림 · 답 없음 · 거절 · 답에 잔액 없음) · 트랜스퍼(에이전트를 부르지 않음) · 열린 라운드 없음 · 다른 회원의 라운드 · 세션 없음 · 끝난 세션 · 어댑터 · 진입점 · 실제 DB(통합 테스트)
+- [x] 완료 조건: `./gradlew build`(통합 테스트 포함) · 실 DB에서 콜백 앱 + 가짜 에이전트로 차감 → end_round → 라운드가 `FINISHED` · 에이전트가 받은 본문 · 콜백 로그 · 재전송 · 에이전트를 내린 채(재시도 큐) · 트랜스퍼 세션 · 원장 점검
 
 ## 프론트 — admin-frontend-v2
 없다.
 
 ## 통합 검증 (상위 폴더)
-- [ ] 닫힌 라운드와 `END_ROUND` 콜백이 관리자 API(라운드 조회 · 콜백 내역)에서 보이는지
-- [ ] 로드맵 · `CLAUDE.md` 갱신
+- [x] 닫힌 라운드와 `END_ROUND` 콜백이 관리자 API(라운드 조회 · 콜백 내역)에서 보이는지
+- [x] 로드맵 · `CLAUDE.md` 갱신
 
 ## 세션 로그
 - 2026-12-14 워크스페이스 — 로드맵 R5의 남은 것(end_round · 보너스 · 재정산 · 당첨 한도 · 정리 잡 · 실제 어댑터) 가운데 첫째다. 사용자에게 따로 묻지 않고 정한 것: 본문은 레거시 매뉴얼(`docs/reference/api-analysis.md`)의 네 필드 · 순서는 0023의 "우리 기록이 먼저" · 실패의 처리는 0019의 재시도 · 열린 라운드가 없으면 성공(매뉴얼의 중복 규칙) · 게임 거래 행을 적지 않는다 · 닫은 라운드마다 알린다.
+- 2026-12-14 xgs-api-v2 — #71(시그니처 PR 없음 — 스냅샷이 바뀌지 않는다). 판정은 `GameTxnService.endRound`, 쓰기는 `GameTxnWriter.endRound`(열린 라운드를 잡아 `game_round`로), 명령은 거래와 따로 둔 `GameRoundEnd`다. 콜백 앱의 종류 `END_ROUND`는 거래(`transaction()`)가 아니다.
+  - 확인한 것: 전체 빌드 + 통합 테스트(`GameTxnServiceTest` 28 · `GameTxnIT` 9 · `AgentCallbackBodiesTest` 6 · `ReferenceAdapterTest` 9 · `ProviderCallbackApiTest` 11). 실 DB(콜백 앱 jar + 가짜 에이전트): 차감 → end_round 200 · 라운드가 `FINISHED`(같은 ID) · 가짜 에이전트가 받은 본문 `{"userId":"krplayer01","currency":"KRW","providerCode":"DEV_SLOT","roundId":"r-e1"}` · 콜백 로그 `END_ROUND` `SUCCESS`(`round_id` 있음 · `txn_id` 없음) · 다시 보내면 `duplicate`이고 end_round가 또 나가지 않음 · 열린 적 없는 라운드도 `duplicate` 성공 · 닫힌 라운드로 온 지급 10013 · `roundId` 없음 10013 · 게임사 키 틀림 · 모르는 토큰 10002 · 에이전트 거절 → 게임사에 10014 + 콜백 `FAILED`(라운드는 닫힘) · 잔액 없는 답 → 잔액 조회 콜백으로 답함 · 에이전트를 내린 채 → 10000 + 콜백 `RETRYING`(라운드는 닫힘) → **워커가 다시 보내 `RETRY_SUCCESS`**(다음 시각을 당겨 놓고 워커 jar를 띄웠다) · 트랜스퍼 세션은 에이전트 호출 0 · 지갑 잔액으로 답함 · 다른 에이전트의 세션으로는 그 라운드가 닫히지 않음 · 원장 줄은 `BET`뿐 · 게임 거래 행은 차감뿐 · 원장 점검 `CLEAN` · 콜백 앱 로그에 ERROR 0 · 토큰 · API 키 없음.
+  - 확인하지 못한 것: 처리 중(`PENDING`)인 차감과 겹친 end_round · 같은 라운드에 동시에 온 두 end_round(행 잠금에 맡겼다) · 같은 에이전트의 다른 회원이 보낸 end_round를 실 DB에서(단위 테스트로만 — 시드의 에이전트마다 세션 있는 회원이 하나다) · 서명 키가 있는 에이전트 · GitHub Actions.
+- 2026-12-14 워크스페이스 — 통합 검증 · 마감. 관리자 API(jar)에서 닫힌 라운드(`GET /admin/game-rounds/{roundId}` — `state: FINISHED` · 그 라운드의 차감)와 `END_ROUND` 콜백(`GET /admin/agent-callbacks?kind=END_ROUND` — 거절된 것만 `resendable`)이 보이고 수동 재전송이 200(에이전트가 또 거절 — `REJECTED`)인 것을 봤다. 프론트는 바꾸지 않았다(화면을 브라우저로 다시 열어 보지는 않았다 — 콜백 내역의 `END_ROUND` 문구와 라운드 화면은 이미 있다). 로컬 시험 데이터는 지웠다(시드 상태).
+  - 남은 것: 콜백 내역의 라운드 조건(라운드 상세 → 그 라운드의 콜백) · 닫히지 않은 라운드 · `PENDING` 거래의 정리 잡 · 라운드 무효 · 보너스 · 재정산 · 당첨 한도(D06) · 실제 게임사의 어댑터와 실행기(C2).
