@@ -43,4 +43,4 @@
 | 0031 | 거래 오류의 조회와 정리 표시 — 답 없는 심리스 차감(`fail_state`) 목록(커서 = `seq` · 31일까지 · 부분 인덱스) · 정리 표시(`ERROR` → `CLEAR` · 사유 · 권한 `TXN_ERROR_RESOLVE`) · 환불은 다음 · `/transaction/error`의 백엔드 모드 | done (2026-12-14) |
 | 0032 | 거래 오류의 환불 — 에이전트에게 취소 credit(`isCancel` · `refId` · `transactionId = xs-refund-{txnId}`) · 표시가 먼저(`ERROR` → `REFUND`) · 재시도 큐 · 우리 원장은 그대로 · 화면의 환불 대화상자 | done (2026-12-14) |
 | 0033 | 라운드 종료(end_round) — 게임사의 종료 통지로 열린 라운드를 닫는다 · 심리스는 에이전트 `end_round` 콜백(레거시 본문 · 재시도) · 돈은 움직이지 않는다 · 관리자 API · 화면 변경 없음 | done (2026-12-14) |
-| 0034 | 게임 거래 정리 잡 — 오래된 `PENDING` 차감을 거래 오류(`FAILED` + `ERROR`)로 넘긴다 · 오래 조용한 라운드를 닫는다(`VOID` · `FINISHED`) · 워커 잡 · 부분 인덱스 V0034 · 에이전트에게 알리지 않는다 | agreed |
+| 0034 | 게임 거래 정리 잡 — 오래된 `PENDING` 차감을 거래 오류(`FAILED` + `ERROR`)로 넘긴다 · 오래 조용한 라운드를 닫는다(`VOID` · `FINISHED`) · 워커 잡 · 부분 인덱스 V0034 · 에이전트에게 알리지 않는다 | done (2026-12-14) |
