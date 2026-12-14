@@ -1,6 +1,6 @@
 # 0035 — 세션 종료(game/quit)
 
-상태: agreed(2026-12-15 · 사용자에게 순차 진행을 위임받아 정했다) · 담당: 계약 · 서버 @Claude / 프론트 없음 · 마스터플랜: §04(게이트 표 "세션 종료") · ERD: §04(세션 종료 API) · 레거시: `reference/api-analysis.md` "세션 종료"
+상태: done(2026-12-15 · xgs-api-v2 #73 · #74 · 사용자에게 순차 진행을 위임받아 정했다) · 담당: 계약 · 서버 @Claude / 프론트 없음 · 마스터플랜: §04(게이트 표 "세션 종료") · ERD: §04(세션 종료 API) · 레거시: `reference/api-analysis.md` "세션 종료"
 
 ## 목적 (두 문장)
 
@@ -19,20 +19,25 @@
 9. 코드 위치: 규칙은 `domain/launch`의 `GameQuitService`(세션의 발급과 같은 묶음), SQL은 `LaunchRepository`.
 
 ## 계약 변경 — xgs-api-v2 시그니처 PR
-- [ ] `GameController.quit`(본문 501) · `GameQuitRequest` · `GameQuitResponse` · 오류 10013 · 10001 · 10005 · 10009
-- [ ] `openapi/agent-api.json` 스냅샷 갱신(더하기만 — 파괴적 변경 없음) · `IdempotencyKeyFilter`의 키 선택 목록에 `POST /api/v1/game/quit`
-- [ ] 머지(관리자 계약 · 프론트 타입은 바뀌지 않는다)
+- [x] `GameController.quit`(본문 501) · `GameQuitRequest` · `GameQuitResponse` · 오류 10013 · 10001 · 10005 · 10009
+- [x] `openapi/agent-api.json` 스냅샷 갱신(더하기만 — 파괴적 변경 없음) · `IdempotencyKeyFilter`의 키 선택 목록에 `POST /api/v1/game/quit`
+- [x] 머지(관리자 계약 · 프론트 타입은 바뀌지 않는다)
 
 ## 서버 — xgs-api-v2
-- [ ] 마이그레이션 없음
-- [ ] `GameQuitService` · `LaunchRepository.terminateSessions` · `providerExists` · 컨트롤러 구현
-- [ ] 테스트: 서비스 단위(판정 순서 · 0개도 성공) · 통합(그 회원 · 게임사 · 통화의 세션만 · 이미 끝난 것은 그대로 · 종료 뒤 토큰의 세션이 `live = false`) · API(형태 · 키 선택 · 모양 10013)
-- [ ] 완료 조건: 전체 빌드 + 통합 테스트 · 실 DB에서 실행 → 차감 성립 → quit → 같은 세션의 차감 10002 · 열린 라운드의 지급은 통과 · 다시 quit 200 · 새 실행의 세션은 살아 있음 · 트랜스퍼 에이전트에서도 같은 결과 · 원장 점검
+- [x] 마이그레이션 없음
+- [x] `GameQuitService` · `LaunchRepository.terminateSessions` · `providerExists` · 컨트롤러 구현
+- [x] 테스트: 서비스 단위(판정 순서 · 0개도 성공) · 통합(그 회원 · 게임사 · 통화의 세션만 · 이미 끝난 것은 그대로 · 종료 뒤 토큰의 세션이 `live = false`) · API(형태 · 키 선택 · 모양 10013)
+- [x] 완료 조건: 전체 빌드 + 통합 테스트 · 실 DB에서 실행 → 차감 성립 → quit → 같은 세션의 차감 10002 · 열린 라운드의 지급은 통과 · 다시 quit 200 · 새 실행의 세션은 살아 있음 · 트랜스퍼 에이전트에서도 같은 결과 · 원장 점검
 
 ## 프론트 — admin-frontend-v2
 - 없음(에이전트 API)
 
 ## 통합 검증 (상위 폴더)
-- [ ] 계획서 · 로드맵 · `CLAUDE.md`(키가 선택인 쓰기 일곱 · 세션 종료 요약) 갱신
+- [x] 계획서 · 로드맵 · `CLAUDE.md`(키가 선택인 쓰기 일곱 · 세션 종료 요약) 갱신
 
 ## 세션 로그
+- 2026-12-15 xgs-api-v2 — 시그니처 #73(`quitGame` · 요청 · 응답 DTO · `agent-api.json`에 오퍼레이션 하나 · 키가 선택인 쓰기 목록) → 구현 #74(`GameQuitService` · `LaunchRepository.terminateSessions` · `providerExists`). 마이그레이션 · 관리자 계약 변경 없음.
+  - 확인한 것: 전체 빌드 + 통합 테스트(`GameQuitIT` 3 — 그 회원 · 게임사 · 통화의 세션만 · 다른 게임사 · 통화 · 회원과 이미 끝난 세션 · 닫힌 세션은 그대로 · 점검 중인 게임사에서도 · `GameQuitServiceTest` 4 · `UserLaunchApiTest` 10). 실 DB(에이전트 API · 콜백 앱 · 워커 jar + 가짜 에이전트): 심리스 — 차감 둘 성립 → quit 200(멱등 키 없이) → 같은 세션의 차감 · 잔액 조회 · 세션 인증 10002 → 열린 라운드의 지급 · 다른 베팅의 취소 · `end_round` 200 → 다시 quit 200(끝낸 세션 0) → 새 실행의 세션으로 차감 200. 거절 — 없는 회원 · 다른 에이전트의 회원 404 + 10001 · 모르는 통화 422 + 10005 · 없는 게임사 403 + 10009 · 필드 누락 400 + 10013 · 틀린 키 401 · 점검 중인 게임사 200. 트랜스퍼 — 차감 성립 → quit 200 → 게임사 지갑 잔액 그대로(3100) → 같은 세션의 차감 10002 · 열린 라운드의 지급 200. 원장 줄은 거래의 것뿐 · 원장 점검 `CLEAN` · 두 앱 로그 ERROR 0 · 로그에 세션 토큰 · API 키 없음.
+  - 확인하지 못한 것: 멱등 키를 보낸 quit의 재생을 실 DB에서(확인 스크립트가 키를 싣지 않았다 — 키 선택 · 모양 검사는 API 테스트) · 동시에 두 번 부르는 것(조건부 UPDATE에 맡겼다) · 처리 중인 차감과 겹친 quit(차감은 세션을 처음에 한 번 읽는다 — 그 차감은 성립할 수 있다) · GitHub Actions.
+- 2026-12-15 워크스페이스 — 마감. 로컬 시험 데이터는 지웠다(시드 상태 — 시드 세션의 종료 표식 · 에이전트 2의 허용 IP도 되돌렸다).
+  - 남은 것: 게임사 세션 종료 호출(`closed_at`)과 트랜스퍼의 게임 지갑 자동 회수(ERD §04 ② · ③ — 실제 게임사의 어댑터 C2와 함께) · 관리자 쪽의 세션 종료와 세션 조회 · Redis 세션 표식(`sess:`) · 보너스 · 재정산 · 당첨 한도(D06).
