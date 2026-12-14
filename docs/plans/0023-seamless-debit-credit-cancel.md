@@ -1,6 +1,6 @@
 # 0023 — 게임사 콜백 파이프라인 ② 심리스 차감 · 지급 · 취소
 
-상태: agreed(2026-12-14 · 결정 1~4는 사용자가 고름 — 나머지는 작업하며 정한 기본값, 다르게 원하면 고친다) · 담당: 서버 · 앞선 계획서: 0021(뼈대) · 0022(세션 발급) · 0018 · 0019(에이전트 콜백 전송 · 재시도) · ERD: §05 자산 로그 · §06 게임 거래 · 라운드 · 콜백 · 마스터플랜 "잔액 판정은 어디서 일어나는가" · 레거시 매뉴얼: Seamless / Debit · Credit
+상태: done(2026-12-14 · xgs-api-v2 PR #53 · 결정 1~4는 사용자가 고름 — 나머지는 작업하며 정한 기본값, 다르게 원하면 고친다) · 담당: 서버 · 앞선 계획서: 0021(뼈대) · 0022(세션 발급) · 0018 · 0019(에이전트 콜백 전송 · 재시도) · ERD: §05 자산 로그 · §06 게임 거래 · 라운드 · 콜백 · 마스터플랜 "잔액 판정은 어디서 일어나는가" · 레거시 매뉴얼: Seamless / Debit · Credit
 
 ## 목적 (두 문장)
 파이프라인은 세션 인증과 잔액 조회까지만 통해 **돈이 한 번도 움직이지 않았다.** 심리스 세션의 차감 · 지급 · 취소를 만들어, 게임사의 사건 하나가 중복 제거 → 게임 거래 → 에이전트 콜백(debit · credit) → 월렛 원장으로 이어지게 한다.
@@ -37,7 +37,7 @@
     - 원본 행은 어느 열도 바꾸지 않는다(ERD §06).
 11. **월렛 통화는 세션에 고정된 것(`game_session.wallet_currency_id`)이다** — 다시 라우팅하지 않는다. 다만 그 그룹이 교체됐으면 승계 그룹을 따라가 **살아 있는 그룹의 같은 통화**에 적는다(회수와 같은 규칙 · 그룹은 `FOR SHARE`). 원장 줄의 근거는 `game_transaction` · 멱등 키는 `game_transaction:{txnId}:BET|WIN|CANCEL` · 행위 에이전트는 회원의 에이전트.
 12. **거래의 전 · 후 잔액은 에이전트가 답한 값이다**(`AGENT_REPORTED` — 후 = 답한 잔액, 전 = 후 + 스테이크 − 당첨). 답을 못 받은 지급 · 취소는 비워 둔다. **에이전트가 답한 잔액은 에이전트 표현이라 `agent_wire_scale`을 곱한다** — 0021의 잔액 조회도 함께 고친다. 성립한 거래의 잔액이 8자리에 담기지 않으면 거절하지 않고 버림한다(알리는 값이다).
-13. **기준 어댑터의 형식**(시험용): `POST …/debit` `{"token","transactionId","roundId","amount"[,"creditAmount"][,"finished"]}` · `…/credit` `{"token","transactionId","roundId","amount"[,"finished"]}` · `…/cancel` `{"token","transactionId","originalTransactionId"[,"finished"]}` → `{"status":200,"currency","balance"[,"duplicate":true]}`. 금액은 게임사 표현의 십진 문자열.
+13. **기준 어댑터의 형식**(시험용): `POST …/debit` `{"token","transactionId","roundId","amount"[,"creditAmount"][,"finished"]}` · `…/credit` `{"token","transactionId","roundId","amount"[,"finished"]}` · `…/cancel` `{"token","transactionId","originalTransactionId","roundId"[,"finished"]}`(**`roundId`는 구현하며 더했다** — 에이전트 credit 본문의 `roundId`와 열린 라운드 찾기에 게임사의 라운드 ID가 필요하다) → `{"status":200,"currency","balance"[,"duplicate":true]}`. 금액은 게임사 표현의 십진 문자열.
 14. 마이그레이션 · 새 인덱스는 없다 — 읽기는 dedup PK · 열린 라운드 UK · 거래 PK(`settled_at`으로 파티션 하나).
 
 ## 알고 있는 한계
@@ -53,18 +53,21 @@
 없다(콜백 포트는 스웨거 계약이 아니다 · 에이전트 콜백의 본문은 레거시 형식).
 
 ## 서버 — xgs-api-v2
-- [ ] `domain/callback`: 거래 판정 · 쓰기(`GameTxnService` · 트랜잭션 단위 · SQL) · 에이전트 콜백 본문 · 세션 문맥에 월렛 통화 · 에이전트 표현 비율
-- [ ] `domain/ledger`: 부호를 판정하지 않는 월렛 쓰기
-- [ ] `app-callback`: 기준 어댑터 세 오퍼레이션 · 진입점
-- [ ] 테스트: 판정 순서 · 중복 · 취소 · 본문 형식 · 실 DB의 SQL(원장 체인 포함)
-- [ ] 완료 조건: `./gradlew build`(통합 테스트 포함) · 실 DB에서 실행 URL → 차감 → 지급 → 취소 → 중복, 원장 점검 CLEAN
+- [x] `domain/callback`: 거래 판정 · 쓰기(`GameTxnService` · 트랜잭션 단위 · SQL) · 에이전트 콜백 본문 · 세션 문맥에 월렛 통화 · 에이전트 표현 비율
+- [x] `domain/ledger`: 부호를 판정하지 않는 월렛 쓰기
+- [x] `app-callback`: 기준 어댑터 세 오퍼레이션 · 진입점
+- [x] 테스트: 판정 순서 · 중복 · 취소 · 본문 형식 · 실 DB의 SQL(원장 체인 포함)
+- [x] 완료 조건: `./gradlew build`(통합 테스트 포함) · 실 DB에서 실행 URL → 차감 → 지급 → 취소 → 중복, 원장 점검 CLEAN
 
 ## 프론트 — admin-frontend-v2
 없다.
 
 ## 통합 검증 (상위 폴더)
-- [ ] 에이전트 API jar + 콜백 앱 jar + 워커 jar + 가짜 에이전트: 잔액이 맞게 움직이고 · 에이전트가 레거시 본문을 받고 · 답 없는 credit이 재시도로 가고 · 일일 원장 점검이 CLEAN
-- [ ] 로드맵 · `CLAUDE.md` · ERD 메모 갱신
+- [x] 에이전트 API jar + 콜백 앱 jar + 워커 jar + 가짜 에이전트: 잔액이 맞게 움직이고 · 에이전트가 레거시 본문을 받고 · 답 없는 credit이 재시도로 가고 · 일일 원장 점검이 CLEAN
+- [x] 로드맵 · `CLAUDE.md` · ERD 메모 갱신
 
 ## 세션 로그
 - 2026-12-14 워크스페이스 — 레거시 매뉴얼의 debit · credit 본문 원문을 확인했다. 모드 · 범위 · 선불 지급 · 답 없는 차감을 사용자에게 물어 결정 1~4를 받았다.
+- 2026-12-14 xgs-api-v2 — 구현 PR #53(시그니처 PR 없음 — 콜백 포트는 스웨거 계약이 아니다 · `openapi/` 변동 없음 · 마이그레이션 · 새 인덱스 없음). `domain/callback`의 `GameTxnService`(판정) · `GameTxnWriter`(트랜잭션 단위) · `GameTxnRepository` · `AgentCallbackBodies` · `AgentBalanceInquiry`, `LedgerService.postToWalletUnjudged`, 기준 어댑터 세 오퍼레이션. 전체 빌드 + 통합 테스트 exit 0(`GameTxnServiceTest` 19 · `GameTxnIT` 6 · `AgentCallbackBodiesTest` 5 외). 계획서와 다른 곳은 하나 — 기준 어댑터 `cancel`의 `roundId`(결정 13에 적었다).
+- 2026-12-14 통합 확인(실 DB · 앱 계정 `xs_app` + 에이전트 API jar + 콜백 앱 jar + 워커 jar + 가짜 에이전트 서버): 실행 URL로 받은 토큰으로 차감 1000(월렛 +1000 · 에이전트 잔액 9000) → 같은 차감 다시(`duplicate` · 변동 없음) → 지급 2500 + finished(월렛 −2500 · 라운드가 `game_round`로) → 닫힌 라운드의 지급 10013 → 당첨을 실은 차감(원장 두 줄 `BET` · `WIN`) → 에이전트 거절 10014(`FAILED/NONE`) · 답 없음 10000(`FAILED/ERROR` · 다시 보내도 10000) → 성립하지 않은 베팅의 취소(행 없이 잔액만) → 취소(`CANCEL` 거래 · 원장 −700 · credit `isCancel="1"` + `refId`) · 같은 취소 다시 · 다른 ID의 취소(둘 다 `duplicate` · 한 번만) · 모르는 베팅 10013 → 답 없는 지급(적용 · 게임사에는 10000 · 큐 `RETRYING` → 워커가 세 번째 시도에 전달 `RETRY_SUCCESS` → 게임사 재전송은 `duplicate` 성공) → 선불 USD가 지급으로 −5가 된 뒤 새 베팅 10014(에이전트 호출 0). 원장 10줄의 체인이 이어지고 **일일 원장 점검 CLEAN**. 에이전트가 받은 본문은 매뉴얼의 형식 그대로(값 전부 글자열). 원문 로그에 거래 ID · 토큰은 `***`. 콜백 앱 로그: 토큰 0 · ERROR 0. 확인 뒤 시험 행을 지우고 월렛 잔액을 되돌렸다.
+- 2026-12-14 워크스페이스 — 마감. **확인하지 못한 것**: 같은 거래의 동시 도착(DB의 `ON CONFLICT`에 맡겼다 — 테스트는 순차) · 서명 키가 있는 에이전트의 debit · credit 서명(전송기 공통 경로 · 0018에서 확인) · 표현 비율이 1이 아닌 통화를 실 DB의 앱으로(단위 테스트로만) · 그룹 승계를 실 DB의 앱으로(통합 테스트로만) · 에이전트가 차감한 뒤 우리 기록이 실패하는 경우(단위 테스트로만) · GitHub Actions(조직에서 막혀 있음). **남은 것 / 정할 것**: 답 없는 지급 · 취소에 게임사에게 실패로 답하는 것 — 다시 보내지 않는 게임사라면 기록이 어긋난다(실제 게임사를 붙일 때 게임사별로 정한다 · C2) · `PENDING`으로 남은 거래와 주인 없는 열린 라운드의 정리 잡 · 재시도로 전달된 credit이 거래의 잔액을 채우는 연결 · 트랜스퍼 모드(회원 지갑 원장 + 원장 점검 확장) · end_round · 보너스 · 재정산 · 당첨 한도(D06) · Redis 판정 · 게임 거래 목록 API와 화면.

@@ -581,6 +581,7 @@ erDiagram
   game_transaction ||--o{ provider_callback_log : "inbound"
   member ||--o{ game_round_open : "ref"
 
+  %% 구현 메모(계획서 0023): type 에 CANCEL_OF 도 든다 — provider_txn_id 자리에 원 거래의 ID · "이 베팅은 이미 취소됐다". response_snapshot = {"code","balance"}(실패도 저장)
   game_txn_dedup {
     bigint member_id PK
     text currency PK
