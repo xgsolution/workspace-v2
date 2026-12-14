@@ -1,6 +1,6 @@
 # 0017 — 나가는 콜백의 서명 (우리 → 에이전트)
 
-상태: agreed(2026-12-14 · 결정 1 · 2 · 3은 사용자가 고름 — 나머지는 작업하며 정한 기본값, 다르게 원하면 고친다) · 담당: 서버 · 앞선 계획서: 0013(요청 서명) · 0015(콜백 URL) · 0016(교체 유예) · ERD: §02 `agent_api_credential.hmac_secret`
+상태: done(2026-12-14 · xgs-api-v2 #43 — 합의 2026-12-14 · 결정 1 · 2 · 3은 사용자가 고름 — 나머지는 작업하며 정한 기본값, 다르게 원하면 고친다) · 담당: 서버 · 앞선 계획서: 0013(요청 서명) · 0015(콜백 URL) · 0016(교체 유예) · ERD: §02 `agent_api_credential.hmac_secret`
 
 ## 목적 (두 문장)
 심리스 에이전트는 우리가 보내는 콜백(balance · debit · credit …)으로 회원의 돈을 움직인다 — 지금 정해진 것은 레거시의 `API-KEY` 헤더뿐이라, 키가 새면 누구나 에이전트에게 우리인 척 콜백을 보낼 수 있고 가로챈 콜백을 다시 보낼 수 있다. 에이전트가 "X-SOLUTION이 방금 만든 콜백"인지 확인할 수 있게 콜백에 서명을 붙이는 규칙을 못박고, 콜백 한 건의 서명 헤더를 만드는 코드를 둔다.
@@ -33,22 +33,24 @@
 - 보내는 코드가 없어 실제 HTTP 전송으로는 확인하지 못한다(결정 3).
 
 ## 계약 변경 — xgs-api-v2
-- [ ] 컨트롤러 · DTO 변경 없음(시그니처 PR 없음). `agent-api.json`의 `info.description`에 콜백 서명 규칙 — 설명만 더한다(additive).
+- [x] 컨트롤러 · DTO 변경 없음(시그니처 PR 없음). `agent-api.json`의 `info.description`에 콜백 서명 규칙 — 설명만 더한다(additive).
 
 ## 서버 — xgs-api-v2
-- [ ] `domain/agent/CallbackSignature` — 순수 함수(서명 키 · 옛 서명 키 · 시각 · 메서드 · URL · 본문 → 헤더 셋) · 요청 대상 뽑기
-- [ ] `domain/agent/AgentCallbackSigner` — 에이전트 ID로 서명 키(유예 중인 옛 키 포함)를 읽어 서명. 서명 키가 없으면 빈 값
-- [ ] `AgentCredentialRepository.findSigningSecrets(agentId)`
-- [ ] 테스트: 고정 값(다른 구현으로 계산한 것) · 요청 서명 검증기(`RequestSignature.matches`)로 되검증 · 유예 중 두 서명 · 실 DB(유예 · 만료 · 끊기)
-- [ ] `CLAUDE.md` · `README.md`
-- [ ] 완료 조건: `./gradlew build`(통합 테스트 포함) · 스냅샷 일치
+- [x] `domain/agent/CallbackSignature` — 순수 함수(서명 키 · 옛 서명 키 · 시각 · 메서드 · URL · 본문 → 헤더 셋) · 요청 대상 뽑기
+- [x] `domain/agent/AgentCallbackSigner` — 에이전트 ID로 서명 키(유예 중인 옛 키 포함)를 읽어 서명. 서명 키가 없으면 빈 값
+- [x] `AgentCredentialRepository.findSigningSecrets(agentId)`
+- [x] 테스트: 고정 값(다른 구현으로 계산한 것) · 요청 서명 검증기(`RequestSignature.matches`)로 되검증 · 유예 중 두 서명 · 실 DB(유예 · 만료 · 끊기)
+- [x] `CLAUDE.md` · `README.md`
+- [x] 완료 조건: `./gradlew build`(통합 테스트 포함) · 스냅샷 일치
 
 ## 프론트 — admin-frontend-v2
 - 없음(결정 9).
 
 ## 통합 검증 (상위 폴더)
-- [ ] 서명기가 만든 헤더를 에이전트 쪽 구현(다른 언어)으로 검증
-- [ ] 로드맵 · `CLAUDE.md` 갱신
+- [x] 서명기가 만든 헤더를 에이전트 쪽 구현(다른 언어)으로 검증 — 고정 값 셋을 Node.js crypto로 따로 계산해 테스트에 박았다
+- [x] 로드맵 · `CLAUDE.md` 갱신
 
 ## 세션 로그
 - 2026-12-14 워크스페이스 — 서명 키 · 적용 조건 · 범위를 사용자에게 묻고 계획서를 썼다. 다음은 xgs-api-v2 구현 PR(시그니처 PR 없음).
+- 2026-12-14 xgs-api-v2 — #43. `CallbackSignature` · `AgentCallbackSigner` · `findSigningSecrets` · `agent-api.json`의 문서 설명. 통합 테스트 포함 빌드 실패 0(526 테스트). 고정 값 셋(본문 있는 POST · 옛 키 · 본문 없는 GET)은 Node.js로 따로 계산한 것과 같고, 요청 서명의 검증기가 콜백 서명을 받아들인다. 실 PostgreSQL(Testcontainers · 에이전트 5): 행 없음 · 서명 키 없음 · 없는 에이전트는 빈 값 → 발급 뒤 서명 → 유예 교체 뒤 서명 둘 → 만료를 과거로 돌리면 하나 → 끊어도 하나.
+- 2026-12-14 워크스페이스 — 마감. **확인하지 못한 것**: 실제 HTTP 전송(보내는 코드가 없다) · GitHub Actions. **심리스 본편에 넘기는 것**: 콜백마다 `AgentCallbackSigner.sign`을 부르기 · 서명한 것과 같은 URL · 본문 바이트를 보내기 · 재시도는 다시 서명 · 보내는 앱에 `XS_SECRET_KEY` · 카드의 서명 구역과 교체 대화상자에 "콜백에도 서명이 붙는다 — 유예 없이 교체하면 콜백 검증이 틀린다"는 문구(결정 9) · 에이전트에게 주는 연동 문서.
