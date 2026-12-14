@@ -41,3 +41,4 @@
 | 0029 | 게임 거래 목록의 관리자 조회 — 목록(커서 = `seq` · 기간 필수 · 7일까지) · 상세(원장 줄) · 새 인덱스 없음 · `/transaction/history`의 백엔드 모드 | done (2026-12-14) |
 | 0030 | 라운드 목록의 관리자 조회 — 끝난 라운드(커서 = 라운드 ID · 기간 필수 · 7일까지) · 진행 중 라운드(`idleSince`) · 상세(그 라운드의 거래들) · 새 인덱스 없음 · `/transaction/round` 화면 | done (2026-12-14) |
 | 0031 | 거래 오류의 조회와 정리 표시 — 답 없는 심리스 차감(`fail_state`) 목록(커서 = `seq` · 31일까지 · 부분 인덱스) · 정리 표시(`ERROR` → `CLEAR` · 사유 · 권한 `TXN_ERROR_RESOLVE`) · 환불은 다음 · `/transaction/error`의 백엔드 모드 | done (2026-12-14) |
+| 0032 | 거래 오류의 환불 — 에이전트에게 취소 credit(`isCancel` · `refId` · `transactionId = xs-refund-{txnId}`) · 표시가 먼저(`ERROR` → `REFUND`) · 재시도 큐 · 우리 원장은 그대로 · 화면의 환불 대화상자 | agreed (2026-12-14) |
