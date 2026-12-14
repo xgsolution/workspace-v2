@@ -1,6 +1,6 @@
 # 0029 — 게임 거래 목록의 관리자 조회
 
-상태: agreed(2026-12-14 · 작업하며 정한 기본값 — 다르게 원하면 고친다) · 담당: 계약 · 서버 · 프론트 · 앞선 계획서: 0023 · 0024(게임 거래를 적는 길) · 0020 · 0028(커서 목록의 본보기)
+상태: done(2026-12-14 · 결정은 작업하며 정한 기본값 — 다르게 원하면 고친다) · 담당: 계약 · 서버 · 프론트 · 앞선 계획서: 0023 · 0024(게임 거래를 적는 길) · 0020 · 0028(커서 목록의 본보기)
 
 ## 목적 (두 문장)
 게임에서 일어난 거래(차감 · 지급 · 취소 — `game_transaction`)를 운영자가 관리자 화면에서 찾아볼 수 있게 한다.
@@ -32,19 +32,26 @@
 `openapi/admin-api.json`에 오퍼레이션 둘(`listGameTransactions` · `getGameTransaction`)과 스키마(`GameTransactionSummary` · `GameTransactionDetail` · `GameTransactionLedgerLine`)가 더해진다. 기존 오퍼레이션은 바뀌지 않는다. `agent-api.json`은 바뀌지 않는다.
 
 ## 서버 — xgs-api-v2
-- [ ] 시그니처 PR — 컨트롤러(본문 501) · DTO · 스냅샷
-- [ ] `domain/callback`(거래를 적는 곳 옆): 조회 서비스 · 리포지토리 · 커서
-- [ ] 테스트: 기간 · 커서 이어 읽기 · 조건 · 상세의 원장 줄(심리스 한 줄 · 트랜스퍼 두 줄 · 실패는 없음)
-- [ ] 완료 조건: `./gradlew build`(통합 테스트 포함) · 실 DB에서 콜백 앱으로 차감 · 지급 · 취소를 만든 뒤 관리자 API로 목록 · 상세
+- [x] 시그니처 PR — 컨트롤러(본문 501) · DTO · 스냅샷
+- [x] `domain/callback`(거래를 적는 곳 옆): 조회 서비스 · 리포지토리 · 커서
+- [x] 테스트: 기간 · 커서 이어 읽기 · 조건 · 상세의 원장 줄(심리스 한 줄 · 트랜스퍼 두 줄 · 실패는 없음)
+- [x] 완료 조건: `./gradlew build`(통합 테스트 포함) · 실 DB에서 콜백 앱으로 차감 · 지급 · 취소를 만든 뒤 관리자 API로 목록 · 상세
 
 ## 프론트 — admin-frontend-v2
-- [ ] `pnpm api:sync` · `features/game-txn-list/{schema,list-params,api,queries,search-fields}.ts` · 표 · 상세
-- [ ] `/transaction/history` 페이지가 모드로 가른다 · 상세 `/transaction/history/[txnId]` · `config/backend-screens.ts` · 사전 5개 언어 · 테스트
-- [ ] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` · 백엔드 모드에서 목록 · 상세
+- [x] `pnpm api:sync` · `features/game-txn-list/{schema,list-params,api,queries,search-fields}.ts` · 표 · 상세
+- [x] `/transaction/history` 페이지가 모드로 가른다 · 상세 `/transaction/history/[txnId]` · `config/backend-screens.ts` · 사전 5개 언어 · 테스트
+- [x] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` · 백엔드 모드에서 목록 · 상세
 
 ## 통합 검증 (상위 폴더)
-- [ ] 화면에서 본 줄이 DB의 줄과 같은지
-- [ ] 로드맵 · `CLAUDE.md` 갱신
+- [x] 화면에서 본 줄이 DB의 줄과 같은지
+- [x] 로드맵 · `CLAUDE.md` 갱신
 
 ## 세션 로그
 - 2026-12-14 워크스페이스 — 스키마(V0006 · `seq` 커서 · 기존 인덱스)와 레거시 화면을 읽고 결정을 적었다. 사용자에게 따로 묻지 않고 0020 · 0028의 선례를 따랐다(상세 포함 · 레거시 주소 재사용).
+- 2026-12-14 xgs-api-v2 — 시그니처 PR #63 → 구현 PR #64(`domain/callback`의 `GameTxnQueryService` · `GameTxnQueryRepository` · `GameTxnCursor` · 컨트롤러 본문 · DTO 매퍼). 마이그레이션 · 새 인덱스 없음. 스냅샷은 `winAmount`의 설명만 바뀌었다(지급 행에서는 금액과 같은 값이다 — DB가 그렇게 적는다).
+  - **확인한 것**: 전체 빌드 + 통합 테스트 통과(`GameTxnQueryIT` 6 · `GameTxnQueryTest` 3 · `GameTransactionApiTest` 5). 실 DB(`xs_app`) + 콜백 앱 · 관리자 API · 워커 jar: 기준 어댑터로 트랜스퍼 차감 · 잔액 부족(10014) · 지급 · 당첨을 실은 차감 · 취소와 심리스 차감 · 지급을 만든 뒤 관리자 API로 — 목록이 적힌 순서의 역순 · 조건(에이전트 · 회원 · 종류 · 상태 · 게임사 거래 ID · 게임사 · 라운드) · 3줄씩 두 쪽(겹침 · 빠짐 없음) · 8일 기간 400 + 10012 · 기간 없음 · 틀린 커서 · 모르는 종류 400 + 10013 · 없는 거래 404 + 10005 · 상세의 원장 줄(트랜스퍼 두 줄 · 당첨을 실은 차감 네 줄 · 심리스 한 줄 · 실패한 차감은 없음 · 취소는 원 거래를 가리킴). `EXPLAIN`은 파티션마다 `seq` 인덱스를 뒤에서부터 읽어 Merge Append(줄이 적어 `enable_seqscan = off`로 봤다). 일일 원장 점검 `CLEAN` · 로그에 ERROR · 세션 토큰 없음.
+  - **확인하지 못한 것**: 줄이 많을 때의 실제 계획과 속도(조건이 붙은 목록 — 특히 `providerTxnId`만 준 것) · 보존 기간(60일)이 지난 거래와 원장 줄 · GitHub Actions(조직에서 막혀 있음).
+- 2026-12-14 admin-frontend-v2 — PR #107 머지(`features/game-txn-list` · `/transaction/history`가 모드로 갈린다 · 상세 `/transaction/history/[txnId]` · `config/backend-screens.ts`). **계획에 더한 것**: 에이전트 콜백으로 가는 버튼은 에이전트를 부른 거래(잔액의 출처가 우리 지갑이 아닌 것)에만 그린다 — 트랜스퍼 거래는 콜백이 없다. 콜백 내역의 기간이 필수라 거래 시각이 든 UTC 이틀을 싣는다. `proxy.test.ts`의 "API 없는 화면" 예시를 `/transaction/error`로 바꿨다.
+  - **확인한 것**: 형식 · 타입 검사 · 린트 · 테스트(295 파일 · 2178) · 빌드. 백엔드 모드(로컬 관리자 API + 시드 관리자)에서 브라우저로: 화면의 8줄이 DB의 8줄과 같다(ID · 종류 · 상태 · 금액 · 전 · 후 잔액 · 라운드 · 게임사 거래 ID — 실패한 차감의 잔액은 비어 있다) · `status=FAILED` 1줄 · `memberId=3&type=WIN` 1줄 · 13일 기간은 조회하지 않고 안내 · 상세 #32(당첨을 실은 차감 — 원장 네 줄) · #33(심리스 — 한 줄 · 잔액의 출처 "에이전트가 답한 값" · 콜백 버튼이 그 거래의 콜백 1건으로) · #36(취소 — 두 줄 · 원 거래 #35 링크) · 없는 거래 안내 · 메뉴에 항목.
+  - **확인하지 못한 것**: 백엔드 모드에서 한 묶음(50줄)을 넘는 목록의 이전 / 다음(줄이 8개뿐 — 커서는 백엔드 API(3줄씩)와 컴포넌트 테스트로 확인) · 실제 마우스 조작(자동화가 스크립트로 눌렀다) · 목 모드 화면(브라우저 — 레거시 코드를 건드리지 않았고 빌드 · 테스트로만 봤다).
+  - **남은 것**: 라운드 목록 · 게임사 원문 로그 조회 · 거래 오류 화면 · 게임 이름(API에 없다) · 조건이 붙은 목록의 인덱스(줄이 쌓인 뒤 측정) · end_round · 보너스 · 재정산 · 당첨 한도(D06) · 정리 잡.
