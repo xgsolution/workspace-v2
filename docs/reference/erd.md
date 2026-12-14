@@ -541,7 +541,7 @@ CANCEL             원본의 각 줄을 역부호로 · 원본 참조 필수
 - **현재값** — 잔액 테이블의 `balance` = `last_log_id`가 가리키는 줄의 `balance_after`.
 - **내부 이동** — 같은 `transfer_id`의 두 줄은 `amount` 합이 0이고 통화가 같다.
 - **GAME_WALLET ↔ GAME_WALLET 쌍 0건**(D07) · **선불 WALLET의 `balance_after` < 0인 줄 0건** · **HOLDING·GAME_WALLET의 `balance_after` < 0인 줄 0건**(D15).
-- **2026-12-13 구현(계획서 0009 · 일일 원장 점검).** 워커가 매일 00:30 UTC에 전날(UTC 하루)을 검사한다 — **월렛 줄의** 체인(앞 순번의 줄이 있다 · 뒤 잔액이 이어진다 · 순번 1은 0에서 시작 · 같은 순번이 둘이 아니다) · 현재값(모든 통화 잔액 행) · 내부 이동. 결과는 `ledger_check_run` · `ledger_check_issue`(§08). 회원 자산의 체인 · 현재값과 음수 잔액 줄의 검사는 아직 없다 — 회원 자산의 줄이 생기면 점검이 `UNCHECKED_ASSET`으로 알린다.
+- **2026-12-13 구현(계획서 0009 · 일일 원장 점검).** 워커가 매일 00:30 UTC에 전날(UTC 하루)을 검사한다 — **월렛 줄의** 체인(앞 순번의 줄이 있다 · 뒤 잔액이 이어진다 · 순번 1은 0에서 시작 · 같은 순번이 둘이 아니다) · 현재값(모든 통화 잔액 행) · 내부 이동. 결과는 `ledger_check_run` · `ledger_check_issue`(§08). 회원 자산의 체인 · 현재값과 음수 잔액 줄의 검사는 아직 없다 — 회원 자산의 줄이 생기면 점검이 `UNCHECKED_ASSET`으로 알린다. **2026-12-14(계획서 0024 · V0028)**: 회원 자산(게임사 지갑 · 대기 잔액)의 체인 · 현재값도 본다 — `member_game_wallet` · `member_holding`에 `last_asset_seq`가, `ledger_check_issue`에 `asset_kind` · `member_id` · `provider_code` · `currency`가 생겼고 `UNCHECKED_ASSET`은 더 나오지 않는다. 트랜스퍼의 게임 거래는 회원 게임사 지갑 ↔ 월렛 통화의 내부 이동 두 줄(`transfer_id` 공유 · 합 0)로 적힌다.
 - **잔액은 줄로 설명되어야 한다.** 잔액을 직접 넣는 곳(개발 시드 · 레거시 이관)은 `OPENING` 줄(순번 1 · 앞 잔액 0)을 함께 넣는다. 줄 없는 잔액은 현재값 검사에 걸린다.
 
 ### GGR은 이렇게 나온다
