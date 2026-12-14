@@ -1,6 +1,6 @@
 # 0030 — 라운드 목록의 관리자 조회
 
-상태: agreed(2026-12-14 · 작업하며 정한 기본값 — 다르게 원하면 고친다) · 담당: 계약 · 서버 · 프론트 · 앞선 계획서: 0023 · 0024(라운드를 열고 닫는 길) · 0029(게임 거래 목록 — 같은 틀)
+상태: done(2026-12-14 · agreed 2026-12-14 · 작업하며 정한 기본값 — 다르게 원하면 고친다) · 담당: 계약 · 서버 · 프론트 · 앞선 계획서: 0023 · 0024(라운드를 열고 닫는 길) · 0029(게임 거래 목록 — 같은 틀)
 
 ## 목적 (두 문장)
 게임의 라운드(한 판 — `game_round_open` · `game_round`)를 운영자가 관리자 화면에서 찾아볼 수 있게 한다.
@@ -32,19 +32,27 @@
 `openapi/admin-api.json`에 오퍼레이션 셋(`listGameRounds` · `listOpenGameRounds` · `getGameRound`)과 스키마(`GameRoundSummary` · `GameRoundDetail`)가 더해진다. 기존 오퍼레이션은 바뀌지 않는다. `agent-api.json`은 바뀌지 않는다.
 
 ## 서버 — xgs-api-v2
-- [ ] 시그니처 PR — 컨트롤러(본문 501) · DTO · 스냅샷
-- [ ] `domain/callback`: 조회 서비스 · 리포지토리 · 커서
-- [ ] 테스트: 기간 · 커서 이어 읽기 · 조건 · `idleSince` · 상세(진행 중 · 끝난 것 · 거래들 · 넘침)
-- [ ] 완료 조건: `./gradlew build`(통합 테스트 포함) · 실 DB에서 콜백 앱으로 라운드를 열고 닫은 뒤 관리자 API로 두 목록 · 상세
+- [x] 시그니처 PR — 컨트롤러(본문 501) · DTO · 스냅샷
+- [x] `domain/callback`: 조회 서비스 · 리포지토리 · 커서
+- [x] 테스트: 기간 · 커서 이어 읽기 · 조건 · `idleSince` · 상세(진행 중 · 끝난 것 · 거래들 · 넘침)
+- [x] 완료 조건: `./gradlew build`(통합 테스트 포함) · 실 DB에서 콜백 앱으로 라운드를 열고 닫은 뒤 관리자 API로 두 목록 · 상세
 
 ## 프론트 — admin-frontend-v2
-- [ ] `pnpm api:sync` · `features/game-rounds/{schema,list-params,api,queries,search-fields,mock-db}.ts` · `app/api/game-rounds` 목 라우트
-- [ ] 화면 셋 · 탭 · `config/nav.ts` · `config/backend-screens.ts` · 게임 거래 상세의 링크 · 사전 5개 언어 · 테스트
-- [ ] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` · 백엔드 모드에서 두 목록 · 상세
+- [x] `pnpm api:sync` · `features/game-rounds/{schema,list-params,api,queries,search-fields,mock-db}.ts` · `app/api/game-rounds` 목 라우트
+- [x] 화면 셋 · 탭 · `config/nav.ts` · `config/backend-screens.ts` · 게임 거래 상세의 링크 · 사전 5개 언어 · 테스트
+- [x] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` · 백엔드 모드에서 두 목록 · 상세
 
 ## 통합 검증 (상위 폴더)
-- [ ] 화면에서 본 줄이 DB의 줄과 같은지
-- [ ] 로드맵 · `CLAUDE.md` 갱신
+- [x] 화면에서 본 줄이 DB의 줄과 같은지
+- [x] 로드맵 · `CLAUDE.md` 갱신
 
 ## 세션 로그
 - 2026-12-14 워크스페이스 — 스키마(V0006 — 두 표 · 기존 인덱스)와 라운드를 쓰는 코드(`GameTxnRepository`)를 읽고 결정을 적었다. 사용자에게 따로 묻지 않고 0029의 선례를 따랐다(커서 = ID · 새 인덱스 없음 · 상세 포함). 목록을 둘로 나눈 것 · `idleSince` · 새 메뉴 항목은 이 계획서가 새로 정한 것이다.
+- 2026-12-14 xgs-api-v2 — 시그니처 PR #65 · 구현 PR #66. `GameRoundQueryService` · `GameRoundQueryRepository` · `GameRoundCursor`(`domain/callback`), 거래는 `GameTxnQueryRepository.findByRound`. 마이그레이션 · 새 인덱스 없음, 스냅샷은 시그니처 뒤로 그대로. 정한 것: 합계 열의 NULL은 0으로 읽는다 · 시작 시각이 없는 라운드의 거래는 끝에서 60일 앞까지 본다.
+  - 확인한 것: 전체 빌드 + 통합 테스트(`GameRoundQueryIT` 6 · `GameRoundQueryTest` 7 · `GameRoundApiTest` 6). 실 DB + 콜백 앱 · 관리자 API jar — 기준 어댑터로 라운드 여섯(끝난 것 셋 · 열린 것 셋: 취소된 베팅 · 잔액 부족 차감뿐 · 방금 건 베팅)을 만든 뒤 두 목록(순서 · 조건 · 2줄씩 두 쪽 · `idleSince`) · 400(10012 · 10013) · 404 + 10005 · 상세의 거래들(적힌 순서 · 취소 · 미성립) · `EXPLAIN`(끝난 라운드: 파티션마다 PK를 뒤에서부터 Merge Append · 거래: `round_id` 인덱스) · 로그에 ERROR · 토큰 없음 · 일일 원장 점검 `CLEAN`.
+  - 확인하지 못한 것: 줄이 많을 때의 실제 계획과 속도 · 거래가 200줄을 넘는 라운드(단위 테스트로만) · `VOID` 라운드(적는 코드가 없다) · GitHub Actions(조직에서 막혀 있음).
+- 2026-12-14 admin-frontend-v2 — PR #108. `features/game-rounds`(목 포함) · 화면 셋(`/transaction/round` · `/open` · `/[roundId]`) · 메뉴 "라운드" · 게임 거래 상세의 라운드 ID 링크. 정한 것: 진행 중 목록의 `idleSince`는 화면에서 "조용한 시간"(1시간 · 6시간 · 24시간 · 7일) 선택지로 받고 화면이 뜬 때를 기준으로 시각으로 바꾼다.
+  - 확인한 것: `format:check` · `typecheck` · `lint` · `test`(300 파일 / 2215개) · `build`. 백엔드 모드 브라우저 — 끝난 라운드 3줄 · 진행 중 3줄이 DB의 줄과 같음(ID · 합계 · 회원 · 시각), 조건(회원 · 무효 0줄 · 조용한 시간 1시간 → 1줄), 13일 기간 안내, 상세(끝난 것 · 취소된 베팅의 진행 중 라운드 · 미성립 차감뿐인 라운드 · 없는 라운드), 라운드 → 거래 · 거래 → 라운드 링크, 메뉴 항목.
+  - 확인하지 못한 것: 50줄이 넘을 때의 이전 / 다음(브라우저에서) · 목 모드 화면(브라우저에서 — 테스트로만) · 실제 마우스 조작.
+- 2026-12-14 워크스페이스 — 마감. 로컬 DB는 시드 상태로 되돌렸다.
+  - 남은 것: 닫히지 않고 남은 라운드를 닫는 정리 잡 · 무효 처리(쓰기 없음) · 당첨 한도가 생기면 지급액 · 초과액 열(D06) · 거래 오류 화면 · 게임사 원문 로그 조회.
