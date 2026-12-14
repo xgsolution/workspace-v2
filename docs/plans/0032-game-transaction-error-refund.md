@@ -1,6 +1,6 @@
 # 0032 — 거래 오류의 환불
 
-상태: agreed(2026-12-14 · 환불의 뜻은 0031이 적어 둔 그대로다 — "에이전트에게 취소 credit을 보내 에이전트 쪽 차감을 되돌린다") · 담당: 계약 · 서버 · 프론트 · 앞선 계획서: 0023(답 없는 차감 · credit 본문) · 0019(콜백 재시도) · 0031(거래 오류의 조회와 정리 표시)
+상태: done(2026-12-14 · xgs-api-v2 #69 · #70 · admin-frontend-v2 #110 · 환불의 뜻은 0031이 적어 둔 그대로다 — "에이전트에게 취소 credit을 보내 에이전트 쪽 차감을 되돌린다") · 담당: 계약 · 서버 · 프론트 · 앞선 계획서: 0023(답 없는 차감 · credit 본문) · 0019(콜백 재시도) · 0031(거래 오류의 조회와 정리 표시)
 
 ## 목적 (두 문장)
 에이전트가 답하지 않은 심리스 차감은 우리 쪽에서는 미성립이지만 에이전트 쪽에서는 회원의 돈이 빠졌을 수 있다. 운영자가 그런 거래를 골라 **에이전트에게 취소 credit을 보내** 돌려주게 하고, 거래에 "환불"(`fail_state = REFUND`)로 표시한다.
@@ -32,18 +32,26 @@
 `openapi/admin-api.json`에 오퍼레이션 하나(`refundGameTransactionError`)와 스키마 둘(`RefundGameTransactionErrorRequest` · `GameTransactionErrorRefundResult`)이 더해진다. 기존 오퍼레이션은 바뀌지 않는다. `agent-api.json`은 바뀌지 않는다(에이전트가 받는 credit의 형식은 그대로다 — `transactionId`의 값 규칙만 더해진다).
 
 ## 서버 — xgs-api-v2
-- [ ] 시그니처 PR — 컨트롤러(본문 501) · DTO · 스냅샷
-- [ ] `domain/callback`: 환불(판정 · 조건부 UPDATE · credit 본문 · 재시도를 청한 전송 · `NOT_CONFIGURED` 되돌리기)
-- [ ] 테스트: 본문(매뉴얼 형식 · `xs-refund-{txnId}`) · 성공 · 답 없음(재시도 큐) · 거절 · 콜백 URL 없음 · 다시 누름 · 환불할 수 없는 거래 · 없는 거래 · 권한
-- [ ] 완료 조건: `./gradlew build`(통합 테스트 포함) · 실 DB에서 답 없는 차감을 만든 뒤 관리자 API로 환불 → 가짜 에이전트가 받은 본문 · 콜백 로그 · 감사 로그 · 원장 점검
+- [x] 시그니처 PR — 컨트롤러(본문 501) · DTO · 스냅샷
+- [x] `domain/callback`: 환불(판정 · 조건부 UPDATE · credit 본문 · 재시도를 청한 전송 · `NOT_CONFIGURED` 되돌리기)
+- [x] 테스트: 본문(매뉴얼 형식 · `xs-refund-{txnId}`) · 성공 · 답 없음(재시도 큐) · 거절 · 콜백 URL 없음 · 다시 누름 · 환불할 수 없는 거래 · 없는 거래 · 권한
+- [x] 완료 조건: `./gradlew build`(통합 테스트 포함) · 실 DB에서 답 없는 차감을 만든 뒤 관리자 API로 환불 → 가짜 에이전트가 받은 본문 · 콜백 로그 · 감사 로그 · 원장 점검
 
 ## 프론트 — admin-frontend-v2
-- [ ] `pnpm api:sync` · `features/game-txn-errors`: 환불 API · 훅 · 대화상자 · 규칙 문구 · 사전 5개 언어 · 테스트
-- [ ] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` · 백엔드 모드에서 환불 → 결과 → 콜백 내역
+- [x] `pnpm api:sync` · `features/game-txn-errors`: 환불 API · 훅 · 대화상자 · 규칙 문구 · 사전 5개 언어 · 테스트
+- [x] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` · 백엔드 모드에서 환불 → 결과 → 콜백 내역
 
 ## 통합 검증 (상위 폴더)
-- [ ] 화면에서 환불한 거래가 DB에서 `REFUND`이고 에이전트가 취소 credit을 받았는지
-- [ ] 로드맵 · `CLAUDE.md` 갱신
+- [x] 화면에서 환불한 거래가 DB에서 `REFUND`이고 에이전트가 취소 credit을 받았는지
+- [x] 로드맵 · `CLAUDE.md` 갱신
 
 ## 세션 로그
 - 2026-12-14 워크스페이스 — 환불의 뜻은 0031이 미뤄 두며 적은 대로다(취소 credit · 같은 권한). 사용자에게 따로 묻지 않고 기존 선례를 따랐다: 본문은 0023의 취소 credit, 순서는 "표시가 먼저"(0023의 원장이 먼저), 실패의 처리는 0019의 재시도 · 수동 재전송, 응답은 재전송의 결과 틀. 이 계획서가 새로 정한 것: 원장 · 거래 행을 더하지 않는다 · `transactionId = xs-refund-{txnId}` · `isFinished = "0"` · 당첨을 실은 차감은 환불하지 않는다 · 정리된 거래는 환불하지 않는다.
+- 2026-12-14 xgs-api-v2 — 시그니처 #69 · 구현 #70. 환불은 따로 둔 서비스 `GameTxnErrorRefundService`다(트랜잭션을 열지 않는다 — 에이전트 콜백을 보낸다). 계획에 더한 것: 보내다 예외가 나도(서명 키를 풀지 못함 등) `ERROR`로 되돌린다 · 감사 로그의 뒤 상태에 `retrying`도 싣는다 · 응답의 `outcome`에는 `NOT_CONFIGURED`가 없다(그 경우는 422).
+  - 확인한 것: 전체 빌드 + 통합 테스트(`GameTxnErrorRefundServiceTest` 8 · `GameTxnErrorIT` 7 · `GameTransactionErrorApiTest` 7). 실 DB(콜백 앱 → 관리자 API jar + 가짜 에이전트): 환불 200 `SUCCESS` — 가짜 에이전트가 받은 본문 `{"userId":"krplayer01","providerCode":"DEV_SLOT","gameId":"dev-slot-fruits","currency":"KRW","roundId":"r-s1","transactionId":"xs-refund-52","amount":"1000","isCancel":"1","isFinished":"0","refId":"silent-1"}` · 콜백 로그 `CREDIT` `SUCCESS`(`txn_id` = 원 거래) · 같은 키 재생 · 새 키 422 `TXN_ERROR_NOT_OPEN` · 당첨을 실은 차감 422 `TXN_ERROR_NOT_REFUNDABLE` · 성립한 거래 422 · 없는 거래 404 · `viewer` 403 · 사유 없음 400. 에이전트를 내린 채 환불 → 200 `CONNECT_FAILED` · `retrying: true` · 콜백 로그 `RETRYING`(다음 시각 있음). 콜백 URL을 지운 채 환불 → 422 `CALLBACK_URL_NOT_SET` · 거래는 `ERROR` 그대로. 원장 줄 · 게임 거래 행 수 그대로 · 감사 로그(앞 `ERROR` → 뒤 `REFUND` + `outcome`) · 원장 점검 `CLEAN` · 앱 로그 ERROR 0 · API 키가 로그에 없음.
+  - 확인하지 못한 것: 워커가 큐에 든 환불 콜백을 실제로 다시 보내는 것(워커를 띄우지 않았다 — 큐에 든 것까지) · 에이전트의 거절(`REJECTED`)을 실 DB에서(단위 테스트로만) · 동시에 온 두 환불(조건부 UPDATE에 맡겼다) · 서명 키가 있는 에이전트의 환불(서명은 전송기의 일이라 따로 보지 않았다).
+- 2026-12-14 admin-frontend-v2 — #110. 미처리 줄의 "환불" 버튼 + 대화상자(사유만 보냄 · 결과를 대화상자에 · 콜백 내역 링크) · 규칙 문구 둘 · `REFUND` 상태 이름 "환불 보냄". 검사 체인 통과(304 파일 / 2252 테스트).
+  - 확인한 것(백엔드 모드 브라우저): 환불 → "에이전트가 환불을 받았습니다. 성공" + HTTP 200 · 응답 코드 200 → 줄이 "환불 보냄"이 되고 버튼이 사라짐 → 콜백 내역 링크가 그 거래의 지급(성공) · 차감(실패) 두 줄을 엶. 사유 없이는 보내지 않음. 당첨을 실은 차감 → 규칙 문구 토스트 + 대화상자 유지. DB `REFUND` · 감사 로그(한글 사유) · 가짜 에이전트가 `xs-refund-54`를 받음.
+  - 확인하지 못한 것: 재시도 중 · 콜백 URL 없음의 화면 문구를 브라우저에서(테스트로만) · 권한 없는 계정의 화면(테스트로만) · 실제 마우스 클릭(스크립트로 눌렀다).
+- 2026-12-14 워크스페이스 — 마감. 로컬 시험 데이터는 지웠다(시드 상태).
+  - 남은 것: 환불 · 정리 되돌리기 · 누가 처리했는지의 표시 · 정리된 거래의 환불 · 표시와 전송 사이에 앱이 죽어 생긴 "콜백 없는 `REFUND`"를 찾는 길 · `PENDING` 거래 · 닫히지 않은 라운드의 정리 잡.
