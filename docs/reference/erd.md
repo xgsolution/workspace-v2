@@ -1527,7 +1527,7 @@ DB는 기록하고, Redis는 판정한다. 아래 여덟 패턴이 전부이고 
 |  | sports_bet | PK bet_pk · UK (provider_code, provider_bet_id) · UK (provider_code, provider_req_id) · stake/org_stake/valid_stake · status_code | BTi 4.2 · 6.3 |
 |  | sports_bet_selection | PK selection_pk · UK (bet_pk, selection_no) · branch → game(SPORTS) · 경기·리그·라인·배당·스코어·번역명 | BTi 6.3 |
 |  | sports_settlement_change | PK change_pk · UK (provider_code, provider_change_id) · **append-only** · seq_num · old/new status · amount · prev/new balance · is_resettlement(우리 판정) | BTi 5.1~5.4 · 6.4 |
-|  | provider_callback_log | PK (log_id, received_at) · 마스킹 · 일 파티션 · 30~90일 | 원문 저장 |
+|  | provider_callback_log | PK (log_id, received_at) · 마스킹 · 일 파티션 · 30~90일 · `agent_id` NULL 허용(V0027 — 세션을 찾지 못한 호출) | 원문 저장 |
 | 충전·정산 | charge_request | PK charge_id · UK idempotency_key · **상태 축 둘**(REQUESTED→CHARGED\|CANCELLED\|REJECTED\|RECALLED · PENDING→PAID) · 운영자 메모 | D21 G5 |
 |  | charge_recall | PK recall_id · FK charge_id · reason 필수 · asset_log CHARGE_RECALL · UK idempotency_key | D21 |
 |  | exchange_rate | PK exchange_rate_id · FK currency · FK base_currency · rate > 0 · **append-only** · 미수금 임계의 환산에만 쓴다 | G5 · 0007 결정 10 |
