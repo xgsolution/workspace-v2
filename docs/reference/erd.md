@@ -1520,7 +1520,7 @@ DB는 기록하고, Redis는 판정한다. 아래 여덟 패턴이 전부이고 
 |  | game_round | PK (round_id, finished_at) · 일 파티션 · FINISHED 이후만 | Σexcess |
 |  | game_transaction | PK (txn_id, settled_at) · UK (seq, settled_at) · before/after · **append-only**(CANCEL·RESETTLE는 새 행) · CHECK →original · **일 파티션**(settled_at) · **기본 60일** · 하드 FK 없음 | D06 D17 D19 개선 4 |
 |  | game_transaction_raw | PK (txn_id, settled_at) · 마스킹 · 일 파티션 · **30~90일 보존** | CLOB 분리 · C8 |
-|  | agent_callback | PK (callback_id, created_at) · 일 파티션 | 콜백 로그 |
+|  | agent_callback | PK (callback_id, created_at) · 일 파티션 · 목록 인덱스 `(created_at, callback_id)` + 같은 열의 부분 인덱스(`status IN (FAILED, RETRYING)`) — V0026 | 콜백 로그 |
 |  | agent_callback_attempt | PK attempt_id · FK callback_id | 재시도 이력 |
 |  | sports_reservation | PK reservation_id · UK (provider_code, provider_reserve_id) · status OPEN→DEBITED→COMMITTED\|CANCELLED · **파티션 없음** · Reserve/Cancel/Commit 멱등 + 시간 없는 조회 | BTi 4.1~4.4 |
 |  | sports_purchase | PK purchase_pk · UK (provider_code, provider_purchase_id) · 열린 상태 허브 = round · 라인 카운터 · (last_seq_num, last_change_created_at) 최신 판정 · parent(부분 캐시아웃) | BTi 5 · 6.4 |
