@@ -26,7 +26,7 @@
 
 ## 01 도메인 지도
 
-아홉 도메인, 64개 테이블(충전 ④가 `exchange_rate`를 더했다 · V0018 · 2026-12-12 / 일일 원장 점검이 `ledger_check_run` · `ledger_check_issue`를 더했다 · V0020 · 2026-12-13 — 아래 그림에는 없다 · §08). **구현은 65개다** — 포인트 이동의 기록 `point_transfer`(V0029 · 2026-12-14 · 계획서 0025 · 파티션 없음 · append-only · `UNIQUE (agent_id, tx_id)` · 원장의 `ref_type = point_transfer`가 가리킨다)가 더해졌다(아래 그림에는 없다 · §05의 이동 종류 `MEMBER_DIST` · `MEMBER_COLLECT` · `PROVIDER_IN` · `PROVIDER_OUT`을 적는 근거). 전부 회수(계획서 0026 · V0030)가 만든 이동은 `tx_id`가 NULL이다. 화살표는 “참조한다”. 굵은 것이 자산 로그 — 잔액·집계는 전부 여기서 다시 만들 수 있다.
+아홉 도메인, 64개 테이블(충전 ④가 `exchange_rate`를 더했다 · V0018 · 2026-12-12 / 일일 원장 점검이 `ledger_check_run` · `ledger_check_issue`를 더했다 · V0020 · 2026-12-13 — 아래 그림에는 없다 · §08). **구현은 65개다** — 포인트 이동의 기록 `point_transfer`(V0029 · 2026-12-14 · 계획서 0025 · 파티션 없음 · append-only · `UNIQUE (agent_id, tx_id)` · 원장의 `ref_type = point_transfer`가 가리킨다)가 더해졌다(아래 그림에는 없다 · §05의 이동 종류 `MEMBER_DIST` · `MEMBER_COLLECT` · `PROVIDER_IN` · `PROVIDER_OUT`을 적는 근거). 전부 회수(계획서 0026 · V0030)가 만든 이동은 `tx_id`가 NULL이다. 계획서 0028(V0032)이 `point_transfer`에 출처 열 `origin`(`API` · `COLLECT_ALL` · `AUTO_LAUNCH` · `tx_id`가 있는 줄만 `API`)과 관리자 조회의 인덱스 둘(`(created_at, point_transfer_id)` · `(member_id, created_at, point_transfer_id)`)을 더했다. 화살표는 “참조한다”. 굵은 것이 자산 로그 — 잔액·집계는 전부 여기서 다시 만들 수 있다.
 
 ```mermaid
 flowchart LR
