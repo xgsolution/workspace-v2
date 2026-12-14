@@ -1,6 +1,6 @@
 # 0019 — 에이전트 콜백 자동 재시도 워커 + 수동 재전송
 
-상태: agreed(2026-12-14 · 결정 1 · 2는 사용자가 고름 — 나머지는 ERD와 작업하며 정한 기본값, 다르게 원하면 고친다) · 담당: 계약 · 서버 · 앞선 계획서: 0018(콜백 전송기) · 0017(콜백 서명) · ERD: §06 `agent_callback` · `agent_callback_attempt`
+상태: done(2026-12-14 · 결정 1 · 2는 사용자가 고름 — 나머지는 ERD와 작업하며 정한 기본값, 다르게 원하면 고친다) · 담당: 계약 · 서버 · 앞선 계획서: 0018(콜백 전송기) · 0017(콜백 서명) · ERD: §06 `agent_callback` · `agent_callback_attempt`
 
 ## 목적 (두 문장)
 전송기(0018)는 콜백을 한 번 보내고 끝이라, 에이전트가 잠깐 죽어 있으면 당첨 · 라운드 종료 콜백이 그대로 사라진다. **답을 받지 못한 콜백을 큐에 두고 워커가 ERD의 일정대로 다시 보내며**, 끝내 실패한 건은 운영자가 한 건씩 다시 보낼 수 있게 한다.
@@ -32,22 +32,25 @@
 - 수동 재전송은 화면이 없어 API를 직접 불러야 한다.
 
 ## 계약 변경 — xgs-api-v2 시그니처 PR
-- [ ] `POST /admin/agent-callbacks/{callbackId}/resend` — `resendAgentCallback` · `CALLBACK_RESEND` · 본문 `ResendAgentCallbackRequest`(`reason`) → `AgentCallbackResendResult` · 404 · 422 `CALLBACK_NOT_FAILED` · `CALLBACK_NOT_RESENDABLE`
-- [ ] V0025(권한) · 본문 501 · `openapi/admin-api.json` 갱신 → 머지
+- [x] `POST /admin/agent-callbacks/{callbackId}/resend` — `resendAgentCallback` · `CALLBACK_RESEND` · 본문 `ResendAgentCallbackRequest`(`reason`) → `AgentCallbackResendResult` · 404 · 422 `CALLBACK_NOT_FAILED` · `CALLBACK_NOT_RESENDABLE`
+- [x] V0025(권한) · 본문 501 · `openapi/admin-api.json` 갱신 → 머지
 
 ## 서버 — xgs-api-v2
-- [ ] `domain/agent`: `AgentCallbackRetryPolicy`(일정 · 대상 결과) · `AgentCallbackKind.retryable()` · `AgentCallbackRequest`의 재시도 여부 · 전송기의 큐 넣기와 재전송 · `AgentCallbackLogRepository`(임대 · 시도 기록) · `AgentCallbackRetryService`(한 묶음 돌리기 · 수동 재전송)
-- [ ] `app-worker/callback/AgentCallbackRetryJob` · 설정(`xs.agent-callback.retry.*` · 워커의 `xs.secret-key` · `xs.agent-callback.*`) · `.env.example`
-- [ ] 컨트롤러 본문
-- [ ] 테스트: 일정 · 대상 결과 · 큐 넣기 · 실 DB에서 임대(두 번 잡히지 않는다) · 재시도 성공 · 다 쓰면 FAILED · 수동 재전송의 규칙
-- [ ] 완료 조건: `./gradlew build`(통합 테스트 포함) · 스냅샷 일치 · 실 DB + 워커 jar + 가짜 에이전트 서버로 재시도가 실제로 도는 것
+- [x] `domain/agent`: `AgentCallbackRetryPolicy`(일정 · 대상 결과) · `AgentCallbackKind.retryable()` · `AgentCallbackRequest`의 재시도 여부 · 전송기의 큐 넣기와 재전송 · `AgentCallbackLogRepository`(임대 · 시도 기록) · `AgentCallbackRetryService`(한 묶음 돌리기 · 수동 재전송)
+- [x] `app-worker/callback/AgentCallbackRetryJob` · 설정(`xs.agent-callback.retry.*` · 워커의 `xs.secret-key` · `xs.agent-callback.*`) · `.env.example`
+- [x] 컨트롤러 본문
+- [x] 테스트: 일정 · 대상 결과 · 큐 넣기 · 실 DB에서 임대(두 번 잡히지 않는다) · 재시도 성공 · 다 쓰면 FAILED · 수동 재전송의 규칙
+- [x] 완료 조건: `./gradlew build`(통합 테스트 포함) · 스냅샷 일치 · 실 DB + 워커 jar + 가짜 에이전트 서버로 재시도가 실제로 도는 것
 
 ## 프론트 — admin-frontend-v2
 - 없음(화면이 없다). 스냅샷 사본은 다음 `pnpm api:sync` 때 따라온다.
 
 ## 통합 검증 (상위 폴더)
-- [ ] 워커 → 가짜 에이전트 서버: 죽어 있다 살아난 서버에 재시도가 도착 · 서명 · 시도 이력 · 수동 재전송
-- [ ] 로드맵 · `CLAUDE.md` 갱신
+- [x] 워커 → 가짜 에이전트 서버: 죽어 있다 살아난 서버에 재시도가 도착 · 서명 · 시도 이력 · 수동 재전송
+- [x] 로드맵 · `CLAUDE.md` 갱신
 
 ## 세션 로그
 - 2026-12-14 워크스페이스 — 거절 응답의 재시도 여부와 범위를 사용자에게 묻고 계획서를 썼다(답을 못 받은 것만 · 워커 + 수동 재전송 API). 일정은 ERD §06 그대로. 다음은 xgs-api-v2 시그니처 PR.
+- 2026-12-14 xgs-api-v2 — 시그니처 PR #46(V0025 · 본문 501) → 구현 PR #47. 빌드(통합 테스트 포함) 실패 0 · 573 테스트 · `openapi/`는 #46 그대로. 새 인덱스 없음(워커는 `agent_callback_retry_ix`).
+- 2026-12-14 xgs-api-v2 로컬 확인(실 DB · V0025 적용 + 워커 jar(간격 3초) + 관리자 API jar + 호스트의 가짜 에이전트 서버): 죽어 있을 때 워커가 2번째 시도(`CONNECT_FAILED`)를 적고 약 5분 뒤로 미룸 · 살아난 뒤 `RETRY_SUCCESS`(가짜 서버가 받은 `POST /cb/credit`의 서명 되검증 OK · 키 일치 · 본문은 jsonb가 다시 적은 글) · 27번 보낸 줄의 28번째 실패 → `FAILED` + 워커의 gave up 로그 · 수동 재전송(`ops1`): 죽어 있을 때 `FAILED` 그대로(29) → 살아난 뒤 `RETRY_SUCCESS`(30) → 한 번 더는 422 `CALLBACK_NOT_FAILED` · DEBIT은 422 `CALLBACK_NOT_RESENDABLE` · 없는 콜백 404 · 사유 없음 400 · `viewer` 403 · 감사 로그(대상 `AGENT_CALLBACK` · 사유 · 결과) · 키 · 서명 키 원문은 워커 로그 · 관리자 로그 · 콜백 로그에 0건 · 워커 ERROR 0.
+- 2026-12-14 워크스페이스 — 마감. **확인하지 못한 것**: 전송기가 큐에 넣는 길의 실 환경 확인(청하는 코드가 없어 로컬 확인의 줄은 DB에 직접 넣었다 — 그 길은 통합 테스트로 확인) · 워커 둘의 동시 실행(임대는 한 프로세스에서 두 번 가져가기로만) · 1시간 간격까지 실제로 기다려 보는 것(때는 `next_retry_at`을 당겨서 확인) · GitHub Actions. **남은 것**: 재시도를 청하는 쪽(게임사 콜백 파이프라인 · POST 콜백의 본문) · 재시도 성공을 게임 거래의 잔액에 잇기 · 콜백 로그 조회 API와 화면(수동 재전송 버튼이 거기 붙는다) · 실패율 알림 · 에이전트별 격리.
