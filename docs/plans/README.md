@@ -40,4 +40,4 @@
 | 0028 | 포인트 이동 내역의 관리자 조회 — 목록(커서 · 기간 필수 · 31일까지) · 상세(원장의 두 줄) · 출처 열(`API` · `COLLECT_ALL` · `AUTO_LAUNCH` · V0032) · `/transaction/point` 화면 | done (2026-12-14) |
 | 0029 | 게임 거래 목록의 관리자 조회 — 목록(커서 = `seq` · 기간 필수 · 7일까지) · 상세(원장 줄) · 새 인덱스 없음 · `/transaction/history`의 백엔드 모드 | done (2026-12-14) |
 | 0030 | 라운드 목록의 관리자 조회 — 끝난 라운드(커서 = 라운드 ID · 기간 필수 · 7일까지) · 진행 중 라운드(`idleSince`) · 상세(그 라운드의 거래들) · 새 인덱스 없음 · `/transaction/round` 화면 | done (2026-12-14) |
-| 0031 | 거래 오류의 조회와 정리 표시 — 답 없는 심리스 차감(`fail_state`) 목록(커서 = `seq` · 31일까지 · 부분 인덱스) · 정리 표시(`ERROR` → `CLEAR` · 사유 · 권한 `TXN_ERROR_RESOLVE`) · 환불은 다음 · `/transaction/error`의 백엔드 모드 | agreed (2026-12-14) |
+| 0031 | 거래 오류의 조회와 정리 표시 — 답 없는 심리스 차감(`fail_state`) 목록(커서 = `seq` · 31일까지 · 부분 인덱스) · 정리 표시(`ERROR` → `CLEAR` · 사유 · 권한 `TXN_ERROR_RESOLVE`) · 환불은 다음 · `/transaction/error`의 백엔드 모드 | done (2026-12-14) |
