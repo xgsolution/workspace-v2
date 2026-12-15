@@ -1,6 +1,6 @@
 # 0046 — 거절된 호출의 감사 로그 (권한 403 · 세션 없는 401)
 
-상태: agreed(2026-12-15 · 순차 진행 지시에 따라 묻지 않고 정함) · 담당: 서버 @minjongi · 이슈: - · 마스터플랜: §감사 · ERD: §09
+상태: done(2026-12-15 · xgs-api-v2 PR #83 · agreed 2026-12-15 · 순차 진행 지시에 따라 묻지 않고 정함) · 담당: 서버 @minjongi · 이슈: - · 마스터플랜: §감사 · ERD: §09
 
 ## 목적 (두 문장)
 관리자 API의 "모든 호출을 감사 로그로"가 거절된 호출에서 지켜지지 않는다 — 권한 인터셉터가 낸 403과 세션 없는 401은 `audit_log`에 줄이 없다(계획서 0045의 확인에서 드러났다).
@@ -27,18 +27,23 @@
 - 없음.
 
 ## 서버 — xgs-api-v2
-- [ ] `AuditWebConfig` — 감사 인터셉터의 순서
-- [ ] `app-admin-api/audit/DeniedCallAudit` — 보안 필터가 거절한 호출의 한 줄 · `SecurityConfig`의 두 핸들러가 부른다
-- [ ] 테스트 — 권한 없는 403 · 세션 없는 401 · 없는 경로의 401(줄 없음) · 성공은 한 줄
-- [ ] 레포 `CLAUDE.md`
-- [ ] 완료 조건: `gradle build` + 통합 테스트 · 실제 DB에서 두 줄이 남는지
+- [x] `AuditWebConfig` — 감사 인터셉터의 순서
+- [x] `app-admin-api/audit/DeniedCallAudit` — 보안 필터가 거절한 호출의 한 줄 · `SecurityConfig`의 두 핸들러가 부른다
+- [x] 테스트 — 권한 없는 403 · 세션 없는 401 · 없는 경로의 401(줄 없음) · 성공은 한 줄
+- [x] 레포 `CLAUDE.md`
+- [x] 완료 조건: `gradle build` + 통합 테스트 · 실제 DB에서 두 줄이 남는지
 
 ## 프론트 — admin-frontend-v2
 - 없음.
 
 ## 통합 검증 (상위 폴더)
-- [ ] 실제 DB: `viewer`의 감사 로그 조회 403 · 세션 없는 호출 401이 `outcome=DENIED`로 조회되는지
-- [ ] 워크스페이스 `CLAUDE.md`의 "남지 않는다" 문장 · 로드맵
+- [x] 실제 DB: `viewer`의 감사 로그 조회 403 · 세션 없는 호출 401이 `outcome=DENIED`로 조회되는지
+- [x] 워크스페이스 `CLAUDE.md`의 "남지 않는다" 문장 · 로드맵
 
 ## 세션 로그
 - 2026-12-15 워크스페이스 — 계획서 작성.
+- 2026-12-15 서버 — xgs-api-v2 PR #83 머지(main `913d234`). `AuditWebConfig`(감사 인터셉터를 맨 앞에) · `app-admin-api/audit/DeniedCallAudit` · `SecurityConfig`의 두 핸들러 · `DeniedCallAuditTest` · 레포 `CLAUDE.md`. 스냅샷 · 마이그레이션 변경 없음.
+  - **확인한 것**: `gradle build :persistence:test :domain:test -PintegrationTests=true` 통과(`DeniedCallAuditTest` 5 — 권한 403 · 세션 없는 401 · 없는 경로와 없는 메서드는 줄 없음 · 통과한 호출은 한 줄 · 기록기가 실패해도 401). 실제 DB + 빌드한 jar: `viewer`의 감사 로그 조회 · 거래 오류 정리 403이 `ADMIN` + viewer의 ID로, 세션 없는 `GET /admin/wallets` · `/admin/agents/3`과 틀린 쿠키의 `/admin/auth/me` 401이 `SYSTEM`으로 `DENIED`에 남고 `GET /admin/audit-logs?outcome=DENIED`가 그 줄들을 준다(`actorLoginId` = viewer). 없는 경로의 401은 줄이 없다 · 주소의 `apiKey`는 `***` · 통과한 호출은 한 줄 · 관리자 API 로그 ERROR 0. 뒤에 만든 감사 로그 · 로그인 이력 줄을 지우고 띄운 것을 내렸다.
+  - **확인하지 못한 것**: 프론트 서버를 거친 흐름(세션이 끝난 브라우저가 몇 줄을 남기는지) · GitHub Actions(조직에서 막혀 있다).
+  - **알게 된 것**: 권한 없이 거절된 쓰기의 줄에는 본문이 실린다(멱등 키 필터가 읽어 둔 것 — 가려서) · 세션 없는 줄에는 없다. 상태 확인으로 `/admin/auth/me`를 세션 없이 부르는 것이 있으면 그 줄도 쌓인다.
+  - **남은 것**: 감사 로그 화면 · 로그인 이력 조회.
