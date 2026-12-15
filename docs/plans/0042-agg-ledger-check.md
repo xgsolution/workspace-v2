@@ -1,6 +1,6 @@
 # 0042 — 집계 대조 점검(버킷 ↔ 원장)
 
-상태: agreed(2026-12-15 · 사용자에게 따로 묻지 않고 정한 것은 아래 세션 로그) · 담당: 백엔드 · 앞선 계획서: 0009(일일 원장 점검) · 0038(15분 버킷 집계) · 0039(리포트 조회) · 로드맵 R6
+상태: done(2026-12-15 · xgs-api-v2 PR #80 · 사용자에게 따로 묻지 않고 정한 것은 아래 세션 로그) · 담당: 백엔드 · 앞선 계획서: 0009(일일 원장 점검) · 0038(15분 버킷 집계) · 0039(리포트 조회) · 로드맵 R6
 
 ## 목적 (두 문장)
 리포트는 버킷을 읽는데, 버킷이 원장(금액의 진실)과 맞는지 보는 장치가 없다(0038 · 0039의 알려진 한계). 워커가 하루에 한 번 전날의 버킷을 원장과 맞춰 보고 어긋난 곳을 적는다.
@@ -23,17 +23,21 @@
 6. `DIFF` · `FAILED`는 ERROR 한 줄, `SKIPPED`는 WARN 한 줄(알림은 이 줄에 건다). `XS_AGG_CHECK_DATE=2026-12-14`로 띄우면 뜰 때 그 날을 한 번 본다(재집계 뒤의 재확인).
 
 ## 서버 — xgs-api-v2
-- [ ] V0039(`agg_check_run` · `agg_check_issue`) · `MigrationIT` 테이블 수
-- [ ] `domain/aggregation`: `AggregationCheckService` · `AggregationCheckRepository` · 모델
-- [ ] `app-worker/aggregation/AggregationCheckJob` · 설정 · `.env.example`
-- [ ] 테스트: 서비스(단위) · SQL(Testcontainers) · 잡
-- [ ] 완료 조건: 전체 빌드 + 통합 테스트 · 실제 DB에서 거래 → 집계 → 점검 `CLEAN`, 버킷을 건드린 뒤 `DIFF`, 재집계 뒤 다시 `CLEAN`
+- [x] V0039(`agg_check_run` · `agg_check_issue`) · `MigrationIT` 테이블 수
+- [x] `domain/aggregation`: `AggregationCheckService` · `AggregationCheckRepository` · 모델
+- [x] `app-worker/aggregation/AggregationCheckJob` · 설정 · `.env.example`
+- [x] 테스트: 서비스(단위) · SQL(Testcontainers) · 잡
+- [x] 완료 조건: 전체 빌드 + 통합 테스트 · 실제 DB에서 거래 → 집계 → 점검 `CLEAN`, 버킷을 건드린 뒤 `DIFF`, 재집계 뒤 다시 `CLEAN`
 
 ## 프론트 — admin-frontend-v2
 없다.
 
 ## 통합 검증 (상위 폴더)
-- [ ] 로드맵 · `CLAUDE.md` 갱신
+- [x] 로드맵 · `CLAUDE.md` 갱신
 
 ## 세션 로그
 - 2026-12-15 워크스페이스 — 0041에 이어. 사용자에게 따로 묻지 않고 정한 것: 견주는 값 셋 · 단위(하루 · 에이전트 · 통화) · 00:45 UTC · 새 테이블 둘 · 고치지 않는다 · API 없음.
+- 2026-12-15 xgs-api-v2 — PR #80 머지. 세 쪽(에이전트 버킷 · 회원 버킷 · 원장)을 한 문장으로 읽는다(한 스냅샷 · 새 인덱스 없음). 테이블 66 → 68.
+  - **확인한 것**: 전체 빌드 + 통합 테스트 통과(`AggregationCheckIT` 6 · `AggregationCheckServiceTest` 8 · `AggregationCheckJobTest` 3 · `MigrationIT`). 실제 DB + 빌드한 워커 jar로 — 트랜스퍼 거래 여섯(잔액 부족으로 실패한 차감 하나 포함)을 어제로 옮긴 뒤: 집계 전 `SKIPPED`(note에 진행 표시) → 집계 뒤 `CLEAN`(버킷 220 · 50 · 70 = 월렛 줄 · 게임사 지갑 쪽 줄은 세지 않음) → 에이전트 버킷의 베팅 금액 +5 → `DIFF` 두 줄(`TABLES_MISMATCH` · `LEDGER_MISMATCH` · 220 ↔ 225 · 워커 ERROR 한 줄) → 재집계 → `CLEAN`. 확인 뒤 로컬 DB는 시드 상태로 되돌렸다(V0039는 적용된 채).
+  - **확인하지 못한 것**: 정기 실행(00:45 UTC의 cron — 뜰 때의 실행으로만 봤다) · 심리스 거래의 실제 DB 실행(통합 테스트의 월렛 줄로만) · 자정을 넘겨 적힌 원장 줄 · `SKIPPED`의 로그가 WARN으로 나가는지(로그 수준을 따로 읽지 않았다) · 설계 규모의 실행 시간 · GitHub Actions.
+  - **남은 것**: 건수 · 라운드 수의 대조 · 보너스 · 재정산(그 줄이 생길 때) · 결과를 보는 관리자 API · 화면 · 알림.
