@@ -60,4 +60,4 @@
 | 0048 | 로그인 이력 조회 API — `GET /admin/login-history`(커서 · 기간 필수 · 31일까지) · 권한 `AUDIT_READ` | done (2026-12-15) |
 | 0049 | 로그인 이력 화면 — `/config/login-history`(커서 목록 · 목까지 · 권한 `AUDIT_READ`) | done (2026-12-15) |
 | 0050 | 에이전트 비활성 · 해제 API — `POST /admin/agents/{agentId}/suspend` · `/activate`(사유 필수 · 권한 `AGENT_SUSPEND`) | done (2026-12-15) |
-| 0051 | 에이전트 비활성 · 해제 화면 — 에이전트 상세의 버튼과 사유 대화상자(권한 `AGENT_SUSPEND`) | agreed (2026-12-15) |
+| 0051 | 에이전트 비활성 · 해제 화면 — 에이전트 상세의 버튼과 사유 대화상자(권한 `AGENT_SUSPEND`) | done (2026-12-15) |

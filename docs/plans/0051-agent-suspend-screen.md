@@ -1,6 +1,6 @@
 # 0051 — 에이전트 비활성 · 해제 화면
 
-상태: agreed(2026-12-15 · 순차 진행 지시에 따라 묻지 않고 정함) · 담당: 프론트 @minjongi · 앞선 계획서: 0050(에이전트 비활성 · 해제 API) · 마스터플랜 D16 · 로드맵 R7
+상태: done(2026-12-15 · admin-frontend-v2 PR #116 · 순차 진행 지시에 따라 묻지 않고 정함) · 담당: 프론트 @minjongi · 앞선 계획서: 0050(에이전트 비활성 · 해제 API) · 마스터플랜 D16 · 로드맵 R7
 
 ## 목적 (두 문장)
 에이전트를 비활성화하고 해제하는 API는 생겼지만(0050) 누르는 곳이 없다. 에이전트 상세에 버튼과 사유를 받는 대화상자를 둔다.
@@ -17,14 +17,18 @@
 없다(0050의 스냅샷을 받는다).
 
 ## 프론트 — admin-frontend-v2
-- [ ] `pnpm api:sync`(사본 · 생성 타입)
-- [ ] `features/agent-list`: `api.ts`(suspend · activate) · `queries.ts`(쓰기 훅) · `write-error.ts` · `components/agent-status-dialog.tsx` · 상세의 버튼
-- [ ] 사전 5개 언어 · 테스트 · README · 레포 `CLAUDE.md`
-- [ ] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build`
+- [x] `pnpm api:sync`(사본 · 생성 타입)
+- [x] `features/agent-list`: `api.ts`(suspend · activate) · `queries.ts`(쓰기 훅) · `write-error.ts` · `components/agent-status-dialog.tsx` · 상세의 버튼
+- [x] 사전 5개 언어 · 테스트 · README · 레포 `CLAUDE.md`
+- [x] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build`
 
 ## 통합 검증 (상위 폴더)
-- [ ] 백엔드 모드에서 비활성 → 해제 · 권한 없는 계정
-- [ ] 워크스페이스 `CLAUDE.md` · 로드맵
+- [x] 백엔드 모드에서 비활성 → 해제 · 권한 없는 계정
+- [x] 워크스페이스 `CLAUDE.md` · 로드맵
 
 ## 세션 로그
 - 2026-12-15 워크스페이스 — 계획서 작성.
+- 2026-12-15 admin-frontend-v2 PR #116 머지(main `2a9da67`) — API 함수는 동작을 인자로 받는 `agentListApi.changeStatus` 하나, 쓰기 훅 `useAgentStatusWrite`, 대화상자 `agent-status-dialog.tsx`. API 연동 카드의 조회 키는 상세 쪽에 같은 값을 적어 두었다(카드가 상세를 import 해서 거꾸로 import 하지 않는다).
+  - **확인한 것**: CI와 같은 순서의 검사 통과(테스트 파일 326 · 테스트 2409 · 빌드). 로컬 백엔드 모드 브라우저 — `admin`: 에이전트 5의 "비활성화" → 대화상자에 멈추는 것 · 계속되는 것 · 하부는 그대로 → 빈 사유는 "사유를 입력하세요." → 사유를 적어 보내면 닫히고 배지 "정지" · 정지 일시 · 사유 · 버튼 "비활성 해제" · 연동 카드의 10015 안내 → "비활성 해제" → 배지 "활성" · 정지 구역과 10015 안내가 사라짐 → 같은 해제를 API로 다시 부르면 422 `AGENT_NOT_SUSPENDED`. `ops1`: 버튼이 없고 API는 403 + 10003. 감사 로그에 두 쓰기가 대상 `agent:5` · 사유와 함께 남음 · 콘솔 오류 0 · 관리자 API ERROR 0. 확인 뒤 에이전트 5(`ACTIVE` · 수정 시각 없음)와 감사 로그 · 로그인 이력을 되돌렸다.
+  - **확인하지 못한 것**: GitHub Actions(조직 설정) · 다른 네 언어의 화면 · 422 문구가 토스트로 뜨는 것을 브라우저에서(테스트로만) · 응답을 못 받았을 때의 같은 키 재전송(테스트로만).
+  - **남은 것**: `OPERATOR`에게 `AGENT_SUSPEND`를 줄지(0050 결정 6 — 사용자 결정) · 서브트리 일괄 비활성 · 목록의 행 동작 · 회원 차단과 해제.
