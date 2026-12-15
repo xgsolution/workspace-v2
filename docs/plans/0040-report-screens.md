@@ -1,6 +1,6 @@
 # 0040 — 리포트 화면의 백엔드 모드(에이전트 · 게임사 · 회원 · 게임)
 
-상태: agreed(2026-12-15 · 사용자에게 따로 묻지 않고 정한 것은 아래 세션 로그) · 담당: 프론트 · 앞선 계획서: 0039(리포트 조회 API) · 로드맵 R6
+상태: done(2026-12-15 · admin-frontend-v2 PR #111 · 사용자에게 따로 묻지 않고 정한 것은 아래 세션 로그) · 담당: 프론트 · 앞선 계획서: 0039(리포트 조회 API) · 로드맵 R6
 
 ## 목적 (두 문장)
 리포트 조회 API(0039)가 생겼지만 화면은 목으로만 돌고 백엔드 모드에서는 열리지 않는다. 리포트 네 화면(`/report/agent` · `/report/provider` · `/report/user` · `/report/game`)을 백엔드 모드에서 그 API로 연다.
@@ -25,12 +25,16 @@
 없다.
 
 ## 프론트 — admin-frontend-v2
-- [ ] `pnpm api:sync` · `features/report-list`(`schema` · `list-params` · `api` · `queries` · `search-fields` · `components/report-list-table`) · 네 페이지 · `backend-screens` · 사전 다섯 · README
-- [ ] 테스트: `list-params` · `api` · 표
-- [ ] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` · 실제 백엔드에 붙여 네 화면이 버킷의 값을 보이는지(브라우저)
+- [x] `pnpm api:sync` · `features/report-list`(`schema` · `list-params` · `api` · `queries` · `search-fields` · `components/report-list-table`) · 네 페이지 · `backend-screens` · 사전 다섯 · README
+- [x] 테스트: `list-params` · `api` · 표
+- [x] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` · 실제 백엔드에 붙여 네 화면이 버킷의 값을 보이는지(브라우저)
 
 ## 통합 검증 (상위 폴더)
-- [ ] 로드맵 · `CLAUDE.md` 갱신
+- [x] 로드맵 · `CLAUDE.md` 갱신
 
 ## 세션 로그
 - 2026-12-15 워크스페이스 — 0039에 이어. 사용자에게 따로 묻지 않고 정한 것: 네 축이 표 하나를 함께 쓴다 · 기본 기간 7일 · 일별 화면은 다음 · 레거시에만 있는 열과 조건은 백엔드 모드에서 뺀다.
+- 2026-12-15 admin-frontend-v2 — PR #111 머지. 기존 `proxy.test.ts`의 "백엔드 API가 없는 화면" 예시에 리포트가 있어 다른 화면으로 바꿨다.
+  - **확인한 것**: CI와 같은 순서의 검사 통과(테스트 2,282 · 빌드). 로컬에서 실제 백엔드(관리자 API jar · 콜백으로 만든 거래 → 워커 집계)에 붙여 브라우저로 — 조회 전용 계정으로 네 화면이 열리고 줄과 합계가 버킷의 값(베팅 220 · 취소 70 · 유효 150 · 지급 50 · GGR 100 · 끝난 라운드 2)과 같다 · 조건이 없으면 타임존 UTC, `agentId=2`면 그 에이전트의 타임존(Asia/Tokyo)과 옮겨진 UTC 구간이 라벨에 적힌다 · 44일 기간은 조회 없이 안내 · USD는 빈 목록 + 0인 합계 · 회원 ID가 회원 상세 링크 · 콘솔 오류 없음. 확인 뒤 로컬 DB는 시드 상태로 되돌렸다.
+  - **확인하지 못한 것**: 여러 줄에서의 서버 정렬 · 쪽 넘기기(로컬 데이터가 축마다 한 줄) · `REPORT_READ`가 없는 계정의 화면(시드의 세 역할이 모두 갖는다) · 다른 언어의 화면 · 내려받기(CSV) 버튼의 결과 · GitHub Actions(조직에서 막혀 있다).
+  - **남은 것**: 일별 리포트 화면(`listDailyReports`) · 통화 · 게임사 · 카테고리를 고르는 선택 UI(지금은 글자 입력) · 활동 회원 수 · 서브트리 롤업 · 포인트 이동 실적(API에 없다).
