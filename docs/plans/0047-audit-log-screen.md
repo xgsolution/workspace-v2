@@ -1,6 +1,6 @@
 # 0047 — 감사 로그 화면
 
-상태: agreed(2026-12-15 · 순차 진행 지시에 따라 묻지 않고 정함) · 담당: 프론트 @minjongi · 이슈: - · 마스터플랜: §감사 · ERD: §09
+상태: done(2026-12-15 · 순차 진행 지시에 따라 묻지 않고 정함) · 담당: 프론트 @minjongi · 이슈: - · 마스터플랜: §감사 · ERD: §09
 
 ## 목적 (두 문장)
 감사 로그 조회 API(계획서 0045)를 화면으로 연다 — 누가 · 언제 · 무엇을 불렀고 어떻게 끝났는지를 운영자가 DB 없이 본다.
@@ -20,14 +20,18 @@
 - 없음(0045의 것을 쓴다).
 
 ## 프론트 — admin-frontend-v2
-- [ ] `pnpm api:sync`(사본 · 생성 타입)
-- [ ] `features/audit-logs/{schema,list-params,api,queries,search-fields,mock-db}.ts` · `app/api/audit-logs/` 목 라우트 둘
-- [ ] 화면 둘(`app/[lang]/(dashboard)/config/audit-log/…`) · `config/nav.ts` · `config/backend-screens.ts` · 사전 5개 언어 · 테스트 · README · 레포 `CLAUDE.md`
-- [ ] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build`
+- [x] `pnpm api:sync`(사본 · 생성 타입)
+- [x] `features/audit-logs/{schema,list-params,api,queries,search-fields,mock-db}.ts` · `app/api/audit-logs/` 목 라우트 둘
+- [x] 화면 둘(`app/[lang]/(dashboard)/config/audit-log/…`) · `config/nav.ts` · `config/backend-screens.ts` · 사전 5개 언어 · 테스트 · README · 레포 `CLAUDE.md`
+- [x] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build`
 
 ## 통합 검증 (상위 폴더)
-- [ ] 목 모드 · 백엔드 모드에서 목록 · 조건 · 한 건 · 없는 줄 · 권한 없는 계정
-- [ ] 워크스페이스 `CLAUDE.md` · 로드맵
+- [x] 목 모드 · 백엔드 모드에서 목록 · 조건 · 한 건 · 없는 줄 · 권한 없는 계정
+- [x] 워크스페이스 `CLAUDE.md` · 로드맵
 
 ## 세션 로그
 - 2026-12-15 워크스페이스 — 계획서 작성.
+- 2026-12-15 admin-frontend-v2 PR #114 — 화면 · 목 · 테스트 · 문서. 머지.
+  - **확인한 것**: CI와 같은 순서의 검사(`format:check` · `typecheck` · `lint` · `test` — 파일 320 · 테스트 2,366 · `build`) 통과. 브라우저 — 목 모드: 목록 여덟 줄(11개 열 · 최신 순) · `outcome=DENIED` 두 줄 · 종류 없는 대상 ID의 안내 · 한 건 · 목 라우트의 400 + 10013 · 400 + 10012 · 404 + 10005. 백엔드 모드(로컬 DB · 관리자 API): `viewer`는 메뉴 없음 + 403 안내(그 403이 감사 로그에 `viewer`의 거절로 남아 `ops1`의 목록에 보였다 — 0046이 프론트 서버를 거쳐서도 도는 것을 봤다) · `ops1`은 목록 50줄 · 다음 / 이전 · `crud` + `targetType` + 넓힌 기간 · 한 건(#874 — 화면의 요청 · 앞 · 뒤 상태가 서버 글자와 같음) · 없는 ID의 안내 · 콘솔 오류 없음 · 관리자 API 로그의 ERROR 0. 확인하며 생긴 줄(감사 14 · 로그인 이력 2)은 지웠다.
+  - **확인하지 못한 것**: GitHub Actions(조직에서 막혀 있다) · 다른 언어 네 개의 화면(사전 키 검사만) · CSV 내려받기를 눌러 보는 것 · 줄이 많은 운영 규모의 응답 시간.
+  - **남은 것**: 로그인 이력 조회(API도 없다) · 행위자 · 대상에서 다른 화면으로 가는 링크(관리자 계정 화면이 없다) · 본문을 읽기 좋게 들여쓰는 것(자릿수를 지키는 방법이 정해져야 한다).
