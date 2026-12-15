@@ -1,6 +1,6 @@
 # 0041 — 일별 리포트 화면
 
-상태: agreed(2026-12-15 · 사용자에게 따로 묻지 않고 정한 것은 아래 세션 로그) · 담당: 프론트 · 앞선 계획서: 0039(리포트 조회 API) · 0040(리포트 네 화면) · 로드맵 R6
+상태: done(2026-12-15 · admin-frontend-v2 PR #112 · 사용자에게 따로 묻지 않고 정한 것은 아래 세션 로그) · 담당: 프론트 · 앞선 계획서: 0039(리포트 조회 API) · 0040(리포트 네 화면) · 로드맵 R6
 
 ## 목적 (두 문장)
 일별 리포트 API(`GET /admin/reports/daily` — 0039)는 있지만 화면이 없다. 날짜별 실적을 보는 화면 `/report/daily`를 만든다.
@@ -23,13 +23,18 @@
 없다.
 
 ## 프론트 — admin-frontend-v2
-- [ ] `features/report-list`: 일별 조건 · API · 조회 · `components/report-daily-table` · 합계 구역 떼어 함께 쓰기 · 목(`mock-db` · `app/api/reports/daily`)
-- [ ] 페이지 `/report/daily` · `config/nav.ts` · `config/backend-screens.ts` · 사전 다섯 · README
-- [ ] 테스트: 조건 · API · 목 · 표
-- [ ] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` · 목 모드와 실제 백엔드에서 화면 확인(브라우저)
+- [x] `features/report-list`: 일별 조건 · API · 조회 · `components/report-daily-table` · 합계 구역 떼어 함께 쓰기 · 목(`mock-db` · `app/api/reports/daily`)
+- [x] 페이지 `/report/daily` · `config/nav.ts` · `config/backend-screens.ts` · 사전 다섯 · README
+- [x] 테스트: 조건 · API · 목 · 표
+- [x] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` · 목 모드와 실제 백엔드에서 화면 확인(브라우저)
 
 ## 통합 검증 (상위 폴더)
-- [ ] 로드맵 · `CLAUDE.md` 갱신
+- [x] 로드맵 · `CLAUDE.md` 갱신
 
 ## 세션 로그
 - 2026-12-15 워크스페이스 — 0040에 이어. 사용자에게 따로 묻지 않고 정한 것: 새 주소 `/report/daily` + 메뉴 항목 · 목까지 갖춘다 · 기본 기간 30일 · 빈 날을 채우지 않는다 · 차트는 없다.
+- 2026-12-15 admin-frontend-v2 — PR #112 머지. 합계 구역을 `ReportSummary`로 떼어 0040의 네 화면과 함께 쓴다. 메뉴가 하나 늘어 사이드바 테스트의 메뉴 수(38 → 39)를 고쳤다.
+  - **확인한 것**: CI와 같은 순서의 검사 통과(테스트 2,298 · 빌드). 브라우저로 두 모드 — 목 모드: 메뉴 "일별" · 정해 둔 다섯 날(빈 날은 줄 없음) · 합계 · `agentId=2`의 타임존 라벨(Asia/Tokyo) · 92일 초과는 조회 없이 안내. 실제 백엔드(조회 전용 계정): 버킷의 값(베팅 220 · 취소 70 · 유효 150 · 지급 50 · GGR 100)이 UTC로는 12-15 한 줄, `America/New_York`으로는 12-14 한 줄 · USD는 빈 목록 + 0인 합계 · 콘솔 오류 없음. 확인 뒤 로컬 DB는 시드 상태로 되돌렸다.
+  - **확인하지 못한 것**: 실제 백엔드에서 여러 날의 줄(로컬 데이터가 하루) · 92줄에 가까운 표 · 다른 언어의 화면 · 내려받기(CSV)의 결과 · GitHub Actions.
+  - **남은 것**: 차트 · 월별 묶음 · 통화 · 게임사 · 카테고리의 선택 UI.
+  - 확인하다 안 것: 목 모드의 로그인 화면은 데모 계정이 미리 채워져 있다(덧입력하면 틀린 값이 된다) · 개발 서버는 `127.0.0.1`로 열면 스크립트가 붙지 않는다(`localhost`로 연다).
