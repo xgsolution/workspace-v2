@@ -53,3 +53,4 @@
 | 0041 | 일별 리포트 화면 — 새 화면 `/report/daily`(목까지) · 날짜는 응답의 타임존으로 본 하루 · 빈 날을 채우지 않는다 · 92일까지 | done (2026-12-15) |
 | 0042 | 집계 대조 점검 — 워커가 하루에 한 번 전날의 버킷을 원장과 맞춰 본다(베팅 · 지급 · 취소 · 에이전트 × 통화) · 결과는 `agg_check_run` · `agg_check_issue` · 고치지 않는다 | done (2026-12-15) |
 | 0043 | 점검 결과 조회 API — 원장 점검 · 집계 대조 점검의 실행 목록과 실행 한 건(+ 어긋난 곳) · `GET /admin/ledger-checks` · `/admin/aggregation-checks` · 권한 `RECON_READ` | done (2026-12-15) |
+| 0044 | 점검 결과 화면 — `/report/check`(원장 점검) · `/report/check/aggregation`(집계 대조 점검) · 실행 상세(어긋난 곳) · 목까지 · 권한 `RECON_READ` | agreed (2026-12-15) |
