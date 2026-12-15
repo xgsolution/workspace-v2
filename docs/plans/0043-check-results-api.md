@@ -1,6 +1,6 @@
 # 0043 — 점검 결과 조회 API(원장 점검 · 집계 대조 점검)
 
-상태: agreed(2026-12-15 · 사용자에게 따로 묻지 않고 정한 것은 아래 세션 로그) · 담당: 백엔드 · 앞선 계획서: 0009(일일 원장 점검) · 0042(집계 대조 점검) · 로드맵 R6
+상태: done(2026-12-15 · xgs-api-v2 PR #81 · 사용자에게 따로 묻지 않고 정한 것은 아래 세션 로그) · 담당: 백엔드 · 앞선 계획서: 0009(일일 원장 점검) · 0042(집계 대조 점검) · 로드맵 R6
 
 ## 목적 (두 문장)
 두 점검의 결과(실행 · 어긋난 곳)가 DB와 워커 로그에만 있어 운영자가 볼 길이 없다. 관리자 API로 읽게 한다(화면은 다음 계획서).
@@ -30,17 +30,21 @@
 4. 시그니처와 구현을 한 PR로 올린다(조회뿐이고 형태가 DB의 줄 그대로다).
 
 ## 서버 — xgs-api-v2
-- [ ] V0040(인덱스 둘)
-- [ ] `domain/check`: `CheckQueryService` · `CheckQueryRepository` · 모델
-- [ ] `CheckController` + DTO + 스냅샷(`updateOpenApi`)
-- [ ] 테스트: API(MockMvc) · SQL(Testcontainers)
-- [ ] 완료 조건: 전체 빌드 + 통합 테스트 · 실제 DB에서 네 조회
+- [x] V0040(인덱스 둘)
+- [x] `domain/check`: `CheckQueryService` · `CheckQueryRepository` · 모델
+- [x] `CheckController` + DTO + 스냅샷(`updateOpenApi`)
+- [x] 테스트: API(MockMvc) · SQL(Testcontainers)
+- [x] 완료 조건: 전체 빌드 + 통합 테스트 · 실제 DB에서 네 조회
 
 ## 프론트 — admin-frontend-v2
 다음 계획서(화면).
 
 ## 통합 검증 (상위 폴더)
-- [ ] 로드맵 · `CLAUDE.md` 갱신
+- [x] 로드맵 · `CLAUDE.md` 갱신
 
 ## 세션 로그
 - 2026-12-15 워크스페이스 — 0042에 이어. 사용자에게 따로 묻지 않고 정한 것: 경로 둘(`/admin/ledger-checks` · `/admin/aggregation-checks`) · 권한 `RECON_READ` · page 방식 · 어긋난 곳은 쪽 없이 전부 · 인덱스 둘 · 한 PR.
+- 2026-12-15 xgs-api-v2 — PR #81 머지. 스냅샷 diff는 더하기만 517줄(오퍼레이션 넷 · 스키마 여덟). 도메인은 두 실행 표를 `CheckRun` 하나로 읽고 DTO가 이름을 가른다.
+  - **확인한 것**: 전체 빌드 + 통합 테스트 통과(`CheckApiTest` 5 · `CheckQueryRepositoryIT` 4 — 쿼리가 새 인덱스를 쓸 수 있는지 포함). 실제 DB + 빌드한 jar(조회 전용 계정)로 워커가 실제로 남긴 실행을 읽었다 — 원장 점검 `CLEAN` · `DIFF`(게임사 지갑 잔액을 고친 뒤 `BALANCE_MISMATCH` 한 줄 · 3100 ↔ 3101 · 회원 자산의 열이 채워짐), 집계 대조 점검 `SKIPPED`(note) · `CLEAN` · `DIFF`(두 줄 · 220 ↔ 225). 목록 · 한 건 · 조건(`status` · `date` · `pageSize`) · 없는 실행 404 + 10005 · 틀린 상태 400 + 10013 · 세션 없음 401. 관리자 API 로그에 ERROR 없음. 확인 뒤 로컬 DB는 시드 상태로 되돌렸다(V0039 · V0040은 적용된 채).
+  - **확인하지 못한 것**: `RECON_READ`가 없는 실제 계정(시드의 세 계정이 모두 갖는다 — MockMvc로만 403을 봤다) · 1000줄에 가까운 어긋난 곳의 응답 크기 · `RUNNING` · `FAILED` 실행의 실제 줄(통합 테스트의 줄로만) · GitHub Actions.
+  - **남은 것**: 화면(다음 계획서) · 점검을 시키는 쓰기 · 어긋난 곳의 처리 표시 · 알림.
