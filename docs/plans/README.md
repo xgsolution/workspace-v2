@@ -58,4 +58,4 @@
 | 0046 | 거절된 호출의 감사 로그 — 권한 인터셉터의 403 · 세션 없는 401을 `audit_log`에(`DENIED`) · 계약 변경 없음 | done (2026-12-15) |
 | 0047 | 감사 로그 화면 — `/config/audit-log` · `/{auditId}`(커서 목록 · 목까지 · 권한 `AUDIT_READ`) | done (2026-12-15) |
 | 0048 | 로그인 이력 조회 API — `GET /admin/login-history`(커서 · 기간 필수 · 31일까지) · 권한 `AUDIT_READ` | done (2026-12-15) |
-| 0049 | 로그인 이력 화면 — `/config/login-history`(커서 목록 · 목까지 · 권한 `AUDIT_READ`) | agreed (2026-12-15) |
+| 0049 | 로그인 이력 화면 — `/config/login-history`(커서 목록 · 목까지 · 권한 `AUDIT_READ`) | done (2026-12-15) |
