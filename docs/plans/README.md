@@ -49,3 +49,4 @@
 | 0037 | 관리자 로그인 보안 ① — 연속 실패 5번에 15분 임시 잠금(V0036) · 로그인 시도마다 `login_history` 한 줄 · 응답은 그대로 401 + 10002 · IP 대역 제한은 미룸 | done (2026-12-15) |
 | 0038 | 15분 버킷 집계 잡 — 워커가 게임 거래를 UTC 15분 버킷(`agg_bucket` · `agg_member_bucket`)으로 · 버킷 하나 = 지우고 다시 쌓기 · 진행 표시 `agg_progress`(V0037) · 뜰 때의 재집계 · 리포트 API는 다음 | done (2026-12-15) |
 | 0039 | 리포트 조회 API — 버킷을 읽는 다섯 조회(`/admin/reports/agents` · `providers` · `games` · `members` · `daily`) · 날짜 + 타임존 · 통화 필수 · 합계는 서버 · 권한 `REPORT_READ`(V0038) · 프론트는 다음 | done (2026-12-15) |
+| 0040 | 리포트 화면의 백엔드 모드 — `/report/agent` · `provider` · `user` · `game`을 리포트 조회 API(0039)로 · 합계는 서버 값 · 타임존 라벨 · 일별 화면은 다음 | agreed (2026-12-15) |
