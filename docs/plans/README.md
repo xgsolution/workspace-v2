@@ -65,4 +65,4 @@
 | 0053 | 회원 차단 · 해제 화면 — 회원 상세의 버튼과 사유 대화상자 · 차단 사유와 시각(권한 `MEMBER_BLOCK`) | done (2026-12-15) |
 | 0054 | 게임사 상태 변경 API — `PUT /admin/providers/{providerCode}/status`(점검 · 중지 · 해제 · 사유 필수 · 권한 `CONFIG_WRITE`) | done (2026-12-16) |
 | 0055 | 게임사 상태 변경 화면 — 게임사 상세의 버튼과 대화상자(상태 · 사유 · 점검의 예정 종료 · 권한 `CONFIG_WRITE`) | done (2026-12-16) |
-| 0056 | 게임 ON/OFF API — `PUT /admin/games/{gameId}/enabled`(사유 필수 · 권한 `CONFIG_WRITE`) | agreed (2026-12-16) |
+| 0056 | 게임 ON/OFF API — `PUT /admin/games/{gameId}/enabled`(사유 필수 · 권한 `CONFIG_WRITE`) | done (2026-12-16) |
