@@ -1,6 +1,6 @@
 # 0078 — 관리자 계정 쓰기 API (만들기 · 비활성 · 역할 · 잠금 풀기 · 비밀번호 초기화 · 내 비밀번호 바꾸기)
 
-상태: agreed(2026-12-17 · 계획서 0069의 순서 6 — 정할 것 ④ · ⑤는 2026-12-17 사용자 결정) · 담당: 서버 @minjongi · 앞선 계획서: 0076(조회) · 0037(로그인 잠금) · 0069 · 로드맵 R7
+상태: done(2026-12-17 · 계획서 0069의 순서 6 — 정할 것 ④ · ⑤는 2026-12-17 사용자 결정) · 담당: 서버 @minjongi · 앞선 계획서: 0076(조회) · 0037(로그인 잠금) · 0069 · 로드맵 R7
 
 ## 목적 (두 문장)
 관리자 계정을 만들고 · 멈추고 · 역할을 바꾸는 일을 지금은 DB에서 한다. 그 일을 관리자 API로 옮기고, 임시 비밀번호로 들어온 계정이 반드시 제 비밀번호로 바꾸게 한다.
@@ -29,14 +29,19 @@
 9. 하지 않는 것: 계정 지우기 · 로그인 ID 바꾸기 · 타임존 · 언어 고치기 · 상태 `LOCKED`로 바꾸기(비활성이 있다) · TOTP · 비밀번호 이력 · 복잡도 규칙(길이만 본다).
 
 ## 계약 변경 · 서버 — xgs-api-v2
-- [ ] V0047 · `domain/admin`: `AdminAccountWriteService` · `AdminAccountWriteRepository` · `AdminSessionCheck` · `TemporaryPassword` · `AdminAuthService.changePassword`
-- [ ] `app-admin-api`: `AdminUserController`(쓰기 다섯) · `AuthController`(`changeMyPassword` · `passwordChangeRequired`) · `SessionAdmin`(세대 · 표시 — 추가만) · 세션 세대 검사 · `PermissionInterceptor`(강제 변경) · DTO · 스냅샷
-- [ ] `web-common`: `IdempotencyReplayFilter.ATTR_DO_NOT_STORE`
-- [ ] 테스트: 단위(규칙) · API(`AdminUserWriteApiTest` · `AuthPasswordApiTest`) · IT(`AdminAccountWriteIT`) · 멱등 필터
-- [ ] 완료 조건: Docker 빌드 + 통합 테스트 · 로컬 실제 DB + Redis에 붙여 확인(세션이 끊기는 것 · 강제 변경 · 임시 비밀번호가 감사 로그 · Redis에 없는 것)
+- [x] V0047 · `domain/admin`: `AdminAccountWriteService` · `AdminAccountWriteRepository` · `AdminSessionCheck` · `TemporaryPassword` · `AdminAuthService.changePassword`
+- [x] `app-admin-api`: `AdminUserController`(쓰기 다섯) · `AuthController`(`changeMyPassword` · `passwordChangeRequired`) · `SessionAdmin`(세대 · 표시 — 추가만) · 세션 세대 검사 · `PermissionInterceptor`(강제 변경) · DTO · 스냅샷
+- [x] `web-common`: `IdempotencyReplayFilter.ATTR_DO_NOT_STORE`
+- [x] 테스트: 단위(규칙) · API(`AdminUserWriteApiTest` · `AuthPasswordApiTest`) · IT(`AdminAccountWriteIT`) · 멱등 필터
+- [x] 완료 조건: Docker 빌드 + 통합 테스트 · 로컬 실제 DB + Redis에 붙여 확인(세션이 끊기는 것 · 강제 변경 · 임시 비밀번호가 감사 로그 · Redis에 없는 것)
 
 ## 통합 검증 (상위 폴더)
-- [ ] 워크스페이스 `CLAUDE.md` · 로드맵 · 계획서 0069의 표
+- [x] 워크스페이스 `CLAUDE.md` · 로드맵 · 계획서 0069의 표
 
 ## 세션 로그
 - 2026-12-17 워크스페이스 — 계획서 작성. 결정 6(응답을 보관하지 않는다)은 "서버가 만든 임시 비밀번호를 응답에 한 번"이라는 사용자 결정과 "쓰기 응답은 24시간 보관된다"는 기존 장치가 부딪혀 넣은 것이다.
+- 2026-12-17 xgs-api-v2 — 구현(PR #97 · V0047). 쓰기 여섯(만들기 · 비활성 · 활성 · 역할 · 잠금 풀기 · 비밀번호 초기화) + `POST /admin/auth/password` + 세션 세대.
+  - **확인한 것**: Docker 빌드 + 통합 테스트 통과(`AdminAccountWriteIT` 9 · `AdminAuthServiceTest` 14 · `AdminUserWriteApiTest` 8 · `AuthPasswordApiTest` 3 · `PermissionInterceptorSessionTest` 3 · `IdempotencyReplayFilterTest` 13 · 계약 테스트 2). 로컬 실제 DB + Redis: 만들기 201(임시 비밀번호 20자 · 표시 켜짐) · 같은 키로 다시 보내면 재생이 아니라 다시 실행(`ADMIN_LOGIN_ID_TAKEN`) · 임시 비밀번호의 로그인은 `me`만 되고 나머지는 403 `PASSWORD_CHANGE_REQUIRED` · 바꾸면 그 세션은 이어지고 다른 세션은 401 · 역할 변경 · 비활성 · 초기화 뒤 그 계정의 다음 호출이 401 · 다섯 번 틀린 뒤 잠금 → 잠금 풀기 → 로그인 · 초기화를 같은 키로 두 번 → 서로 다른 값이고 마지막 것만 통한다 · 규칙 코드 아홉 전부 · `ops1`의 쓰기 403 · 임시 · 새 비밀번호가 감사 로그 · Redis · 앱 로그에 0건.
+  - **도중에 고친 것**: 모르는 JSON 필드는 거절되지 않고 무시된다(본문에 `password`를 실어도 쓰이지 않는다 — 테스트를 그렇게 고쳤다). 테스트 DB에는 역할 `xs_app`이 없어 그 역할의 권한 시험은 뺐다(로컬 실행이 그 역할로 돈다). **비밀번호를 바꾸면 세션 ID도 새로 낸다**(`changeSessionId` — 계획서에는 없던 것 · 세션은 그대로 이어진다).
+  - **확인하지 못한 것**: GitHub Actions · 여러 앱 인스턴스에서의 세션 세대(인스턴스 하나로만).
+  - **남은 것**: 2단계 인증(따로 계획서) · IP 대역 제한.
