@@ -72,4 +72,4 @@
 | 0060 | 자산 로그(원장) 조회 API — `GET /admin/asset-logs`(커서 · 기간 필수 · 7일까지 · 권한 `TXN_READ`) | done (2026-12-16) |
 | 0061 | 원장(자산 로그) 화면 — `/transaction/ledger`(커서 목록 · 목까지 · 권한 `TXN_READ`) | done (2026-12-16) |
 | 0062 | 월렛 상세 · 회원 상세에서 원장으로 — 통화 잔액 줄의 링크 · 회원 상세의 버튼(권한 `TXN_READ`) | done (2026-12-16) |
-| 0063 | 게임 세션 조회 API — `GET /admin/game-sessions`(커서 · 기간 없음 · 상태는 서버 판정 · 권한 `TXN_READ`) | agreed (2026-12-16) |
+| 0063 | 게임 세션 조회 API — `GET /admin/game-sessions`(커서 · 기간 없음 · 상태는 서버 판정 · 권한 `TXN_READ`) | done (2026-12-16) |
