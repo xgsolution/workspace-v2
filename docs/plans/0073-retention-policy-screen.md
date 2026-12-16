@@ -1,6 +1,6 @@
 # 0073 — 보존 정책 화면
 
-상태: agreed(2026-12-17 · 계획서 0069의 순서 7 — 묻지 않고 정함) · 담당: 프론트 @minjongi · 앞선 계획서: 0072(보존 정책 조회 API) · 0069 · 로드맵 R7
+상태: done(2026-12-17 · 계획서 0069의 순서 7 — 묻지 않고 정함) · 담당: 프론트 @minjongi · 앞선 계획서: 0072(보존 정책 조회 API) · 0069 · 로드맵 R7
 
 ## 목적 (두 문장)
 보존 정책 조회 API(0072)를 화면으로 연다. 운영자가 "이 화면에서 며칠 전까지 보이는가"를 한 곳에서 본다.
@@ -13,12 +13,17 @@
 5. 쓰기 · 계약 변경 없음. 목의 줄은 정해 둔 것(백엔드의 마이그레이션이 넣는 줄과 같은 모양의 몇 줄)이다.
 
 ## 프론트 — admin-frontend-v2
-- [ ] `pnpm api:sync` · `features/retention-policies/{schema,api,queries,mock-db}.ts` · `components/retention-policy-table.tsx` · `app/api/retention-policies/route.ts`
-- [ ] 페이지 · `config/nav.ts` · `config/backend-screens.ts` · 다섯 사전 · 테스트 · `README.md` · `CLAUDE.md`
-- [ ] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` · 실제 백엔드 + 브라우저 · 목 모드 + 브라우저
+- [x] `pnpm api:sync` · `features/retention-policies/{schema,api,queries,mock-db}.ts` · `components/retention-policy-table.tsx` · `app/api/retention-policies/route.ts`
+- [x] 페이지 · `config/nav.ts` · `config/backend-screens.ts` · 다섯 사전 · 테스트 · `README.md` · `CLAUDE.md`
+- [x] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` · 실제 백엔드 + 브라우저 · 목 모드 + 브라우저
 
 ## 통합 검증 (상위 폴더)
-- [ ] 워크스페이스 `CLAUDE.md` · 로드맵 · 계획서 0069의 표
+- [x] 워크스페이스 `CLAUDE.md` · 로드맵 · 계획서 0069의 표
 
 ## 세션 로그
 - 2026-12-17 워크스페이스 — 계획서 작성.
+- 2026-12-17 admin-frontend-v2 — PR #128 머지.
+  - 확인한 것: 프론트 CI 순서 전부 통과(테스트 파일 354 · 테스트 2,637 · 빌드). 실제 백엔드 + 브라우저(한국어 · `admin`): 제목 · 일곱 열 · 열한 줄이 DB와 같음 · 안내 두 줄 · 메뉴 "보존 정책" · 쪽 없음 · 오류 로그 0. 목 모드 + 브라우저: 일곱 줄(고친 관리자가 있는 줄 포함).
+  - 브라우저 확인에서 잡은 것: 쪽 크기를 줄 수에서 계산했더니 `DataTable`이 첫 렌더(불러오는 중 · 0줄)의 값으로 굳어 **한 줄만 그렸다** — 단위 테스트는 통과하고 있었다. 고정 값으로 고치고 "불러온 뒤에도 다 그린다" 테스트를 더했다(옛 코드에서 실패하는 것을 확인).
+  - 확인하지 못한 것: GitHub Actions · 한국어 밖의 네 언어 화면 · `viewer` · `ops1` 계정의 화면 · `CONFIG_READ` 없는 계정(테스트로만).
+  - 남은 것: 없음(쓰기는 0069의 정할 것 ⑥).
