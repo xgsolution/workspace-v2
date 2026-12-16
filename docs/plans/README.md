@@ -76,4 +76,4 @@
 | 0064 | 게임 세션 화면 — `/transaction/session`(커서 목록 · 목까지 · 권한 `TXN_READ`) | done (2026-12-16) |
 | 0065 | 회원 상세 · 에이전트 상세에서 게임 세션 · 원장으로 — 이름 옆의 버튼(권한 `TXN_READ`) | done (2026-12-17) |
 | 0066 | 게임사 콜백 원문 로그 조회 API — `GET /admin/provider-callback-logs` · `/{logId}`(커서 · 기간 필수 · 7일까지 · 권한 `TXN_READ`) | done (2026-12-17) |
-| 0067 | 게임사 콜백 원문 로그 화면 — `/transaction/provider-callback` · `/{logId}`(커서 목록 · 한 건 · 목까지 · 권한 `TXN_READ`) | agreed (2026-12-17) |
+| 0067 | 게임사 콜백 원문 로그 화면 — `/transaction/provider-callback` · `/{logId}`(커서 목록 · 한 건 · 목까지 · 권한 `TXN_READ`) | done (2026-12-17) |
