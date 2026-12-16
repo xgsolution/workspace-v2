@@ -85,3 +85,5 @@
 | 0073 | 보존 정책 화면 — 새 주소 `/config/retention`(목록 하나 · 목까지 · 권한 `CONFIG_READ`) | done (2026-12-17) |
 | 0074 | 에이전트별 변형 조회 · 쓰기 API — `GET /admin/agents/{agentId}/provider-variants` · `PUT …/{providerCode}/{variantType}`(권한 `AGENT_READ` · `AGENT_WRITE`) | done (2026-12-17) |
 | 0075 | 에이전트별 변형 화면 — 에이전트 상세의 "게임사별 변형" 카드 | done (2026-12-17) |
+| 0076 | 관리자 계정 · 역할 조회 API — `GET /admin/admin-users` · `/{adminId}` · `GET /admin/admin-roles`(새 권한 `ADMIN_READ` — `SUPER`만 · V0046) | agreed (2026-12-17) |
+| 0077 | 관리자 계정 화면(조회) — 새 주소 `/config/admin` · `/config/admin/roles` · `/config/admin/{adminId}` | agreed (2026-12-17) |
