@@ -1,6 +1,6 @@
 # 0067 — 게임사 콜백 원문 로그 화면
 
-상태: agreed(2026-12-17 · 순차 진행 지시에 따라 묻지 않고 정함) · 담당: 프론트 @minjongi · 앞선 계획서: 0066(조회 API) · 0047(감사 로그 화면 — 같은 틀) · 로드맵 R7
+상태: done(2026-12-17 · admin-frontend-v2 PR #125 · 순차 진행 지시에 따라 묻지 않고 정함) · 담당: 프론트 @minjongi · 앞선 계획서: 0066(조회 API) · 0047(감사 로그 화면 — 같은 틀) · 로드맵 R7
 
 ## 목적 (두 문장)
 게임사가 우리에게 보낸 콜백의 원문 로그를 읽는 API(0066)가 생겼지만 화면이 없다. "게임사는 보냈다는데 우리는 무엇을 받았고 무엇이라 답했는가"를 관리자 사이트에서 본다.
@@ -18,14 +18,18 @@
 없음(0066의 스냅샷을 `pnpm api:sync`로 받는다).
 
 ## 프론트 — admin-frontend-v2
-- [ ] `features/provider-callback-logs`(schema · api · queries · list-params · search-fields · mock-db · 표 · 상세) · 목 라우트 둘 · 페이지 둘
-- [ ] `config/nav.ts` · `config/backend-screens.ts` · 다섯 사전 · 테스트 · `README.md` · `CLAUDE.md`
-- [ ] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build`
+- [x] `features/provider-callback-logs`(schema · api · queries · list-params · search-fields · mock-db · 표 · 상세) · 목 라우트 둘 · 페이지 둘
+- [x] `config/nav.ts` · `config/backend-screens.ts` · 다섯 사전 · 테스트 · `README.md` · `CLAUDE.md`
+- [x] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build`
 
 ## 통합 검증 (상위 폴더)
-- [ ] 실제 백엔드 + 브라우저: 목록 · 조건 · 한 건의 본문 · 링크 · 메뉴
-- [ ] 목 모드 + 브라우저
-- [ ] 워크스페이스 `CLAUDE.md` · 로드맵
+- [x] 실제 백엔드 + 브라우저: 목록 · 조건 · 한 건의 본문 · 링크 · 메뉴
+- [x] 목 모드 + 브라우저
+- [x] 워크스페이스 `CLAUDE.md` · 로드맵
 
 ## 세션 로그
 - 2026-12-17 워크스페이스 — 계획서 작성.
+- 2026-12-17 admin-frontend-v2 PR #125 머지(main `119e919` · 브랜치 커밋 `3445273`).
+  - **확인한 것**: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` 통과(테스트 파일 348 · 테스트 2,603). 실제 백엔드 + 브라우저(`admin` · 한국어 · 시험 줄 셋을 넣고 끝에 지웠다): 제목 "게임사 콜백 로그" · 열 아홉 · 세 줄이 DB와 같음(나중에 받은 것부터) · 10002만 강조 · 세션을 찾지 못한 줄의 에이전트 "없음" · 링크(줄 ID → 한 건 · 에이전트 → 에이전트 상세 · 거래 ID → 게임 거래 상세) · 메뉴 "게임사 콜백" · 줄 ID를 눌러 한 건(값 아홉 · 본문 `{"token": "***", "amount": 1000.50}` 글자 그대로 · "답한 본문은 저장하지 않는다" 안내) · 글자열 본문 · 본문 없는 줄 · 없는 줄의 안내 · 응답 코드 + 게임사 코드 조건으로 한 줄 · 관리자 API 오류 로그 0. 목 모드 + 브라우저(데모 계정): 일곱 줄 · 에이전트 없는 줄 "없음" · 한 건의 본문 · 한 건에 링크 없음(거래 ID는 글자). 확인 뒤 시험 줄 · 감사 로그 · 로그인 이력을 되돌렸고 탭 · 개발 서버 · 컨테이너를 정리했다.
+  - **확인하지 못한 것**: GitHub Actions(조직 설정) · 한국어 밖의 네 언어 · `viewer` · `ops1`로 본 화면(링크의 권한 분기는 테스트로만) · 이전 / 다음(줄이 50보다 적다 — 테스트로만) · 조건 칸에 직접 입력해 조회하는 것(주소로만) · 콜백 앱이 실제로 적은 줄(로컬에 없어 손으로 넣었다) · 거래 ID 링크의 도착 화면(시험 줄의 거래 501은 없는 거래다).
+  - **남은 것**: 게임 거래 상세에서 그 거래의 원문 로그로 가는 버튼(`?txnId=` — 기간을 함께 실어야 한다) · 우리가 답한 본문.
