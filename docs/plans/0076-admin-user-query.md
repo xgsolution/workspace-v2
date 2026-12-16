@@ -1,6 +1,6 @@
 # 0076 — 관리자 계정 · 역할 조회 API
 
-상태: agreed(2026-12-17 · 계획서 0069의 순서 5 — 권한 코드 `ADMIN_READ` · `ADMIN_WRITE`는 2026-12-17 사용자 결정) · 담당: 서버 @minjongi · 앞선 계획서: 0069 · 0037(로그인 잠금 · 이력) · ERD `admin_user` · `admin_role` · 로드맵 R7
+상태: done(2026-12-17 · xgs-api-v2 PR #96) · agreed(2026-12-17 · 계획서 0069의 순서 5 — 권한 코드 `ADMIN_READ` · `ADMIN_WRITE`는 2026-12-17 사용자 결정) · 담당: 서버 @minjongi · 앞선 계획서: 0069 · 0037(로그인 잠금 · 이력) · ERD `admin_user` · `admin_role` · 로드맵 R7
 
 ## 목적 (두 문장)
 누가 관리자 사이트에 들어올 수 있고 무엇을 할 수 있는지를 지금은 DB를 열어야 안다. 관리자 계정과 역할 → 권한을 읽는 관리자 API 셋을 낸다(화면은 0077 · 쓰기는 다음 계획서).
@@ -16,13 +16,18 @@
 7. 계정은 수십 줄이다 — 새 인덱스 없음.
 
 ## 계약 변경 · 서버 — xgs-api-v2
-- [ ] V0046(`ADMIN_READ` → `SUPER`) · `AdminUserController` · `AdminRoleController` · DTO · 스냅샷
-- [ ] `domain/admin`: `AdminAccount` · `AdminAccountDetail` · `AdminRoleInfo` · `AdminAccountQueryRepository` · `AdminAccountQueryService`
-- [ ] 테스트: `AdminUserApiTest` · `AdminAccountQueryIT`
-- [ ] 완료 조건: Docker 빌드 + 통합 테스트 · 로컬 실제 DB에 붙여 확인(마이그레이션 적용 포함)
+- [x] V0046(`ADMIN_READ` → `SUPER`) · `AdminUserController` · `AdminRoleController` · DTO · 스냅샷
+- [x] `domain/admin`: `AdminAccount` · `AdminAccountDetail` · `AdminRoleInfo` · `AdminAccountQueryRepository` · `AdminAccountQueryService`
+- [x] 테스트: `AdminUserApiTest` · `AdminAccountQueryIT`
+- [x] 완료 조건: Docker 빌드 + 통합 테스트 · 로컬 실제 DB에 붙여 확인(마이그레이션 적용 포함)
 
 ## 통합 검증 (상위 폴더)
-- [ ] 워크스페이스 `CLAUDE.md` · 로드맵 · 계획서 0069의 표
+- [x] 워크스페이스 `CLAUDE.md` · 로드맵 · 계획서 0069의 표
 
 ## 세션 로그
 - 2026-12-17 워크스페이스 — 계획서 작성.
+- 2026-12-17 xgs-api-v2 — PR #96(커밋 `d0b568f`). 시그니처와 구현을 한 PR로 올렸다(읽기 셋 · 작은 기능).
+  - **확인한 것**: Docker 빌드(`gradle build -PintegrationTests=true`) 성공 — `AdminAccountQueryIT` 5 · `AdminUserApiTest` 6 · `ContractConformanceTest` 2 · `MigrationIT` 1 · 관리자 API 테스트 255 실패 0. 로컬 실제 DB(V0046 적용 — 46번째): 목록 3줄 · 조건(`roleCode` + `status`) · 한 건의 권한 15개(`ops1`) · 역할 넷(`SUPER` 25 = `admin_permission` 전부 · `OPERATOR` 15 = DB) · 없는 계정 404 · 틀린 입력 400 · `ops1` · `viewer` 403 · 세션 없음 401 · 조회가 감사 로그에 남음 · 관리자 API ERROR 0.
+  - **도중에 고친 것**: 역할 조건의 SQL이 글 블록의 앞 공백이 잘려 `TRUEAND`가 됐다(통합 테스트가 잡았다) — 한 줄 글로 바꿨다. 첫 재빌드에서 `ProviderStatusApiTest` 다섯이 403으로 실패했는데 코드가 아니라 메모리 부족(`Cannot allocate memory` — 빌드 도중 프론트 검사를 함께 돌렸다)이었고, 단독으로 다시 돌려 전부 통과했다.
+  - **확인하지 못한 것**: GitHub Actions(조직에서 막혀 있다) · 계정이 수백 줄일 때의 쪽 넘김(로컬은 3줄 — 통합 테스트의 7줄로 봤다).
+  - **남은 것**: 쓰기(계획서 0078 — `ADMIN_WRITE`).
