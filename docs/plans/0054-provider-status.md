@@ -1,6 +1,6 @@
 # 0054 — 게임사 상태 변경 API
 
-상태: agreed(2026-12-16 · 순차 진행 지시에 따라 묻지 않고 정함) · 담당: 백엔드 @minjongi · 앞선 계획서: 0050 · 0052(같은 틀) · 로드맵 R7("게임사 설정")
+상태: done(2026-12-16 · xgs-api-v2 PR #87 · 순차 진행 지시에 따라 묻지 않고 정함) · 담당: 백엔드 @minjongi · 앞선 계획서: 0050 · 0052(같은 틀) · 로드맵 R7("게임사 설정")
 
 ## 목적 (두 문장)
 게임사의 상태(`ACTIVE` · `MAINTENANCE` · `DISABLED`)는 게임 실행 · 세션 인증 · 새 차감 · 들어가는 포인트 이동의 판정이 이미 읽지만(점검 10011 · 중지 10009), 그 상태를 바꾸는 길이 DB뿐이다. 운영자가 게임사를 점검 · 중지로 돌리고 다시 여는 관리자 쓰기 하나를 만든다.
@@ -16,19 +16,24 @@
 8. 넣지 않는 것: 공개 여부(`is_public`) · 이름 · 능력 축 · 통화 · 변형의 쓰기 · 예약 점검(미래의 시작 시각) · 예정 종료의 자동 해제 · 게임 ON/OFF(다음 계획서) · 에이전트에게 알리기.
 
 ## 계약 변경 — xgs-api-v2
-- [ ] `changeProviderStatus` · `ProviderStatusRequest` · `ProviderDetail.statusReason` · `statusChangedAt` · 스냅샷(`updateOpenApi`)
+- [x] `changeProviderStatus` · `ProviderStatusRequest` · `ProviderDetail.statusReason` · `statusChangedAt` · 스냅샷(`updateOpenApi`)
 
 ## 서버 — xgs-api-v2
-- [ ] V0044(열 둘 + CHECK + 권한 설명) · `domain/provider`(`ProviderStatusService` · 리포지토리의 잠금 · UPDATE) · `ProviderController`
-- [ ] 테스트: 서비스 규칙 · 실제 DB(IT — 바꾼 상태가 실행 · 콜백의 판정에 읽히는지) · API(입력 · 권한)
-- [ ] 완료 조건: `gradle build` + `:persistence:test :domain:test -PintegrationTests=true`
+- [x] V0044(열 둘 + CHECK + 권한 설명) · `domain/provider`(`ProviderStatusService` · 리포지토리의 잠금 · UPDATE) · `ProviderController`
+- [x] 테스트: 서비스 규칙 · 실제 DB(IT — 바꾼 상태가 실행 · 콜백의 판정에 읽히는지) · API(입력 · 권한)
+- [x] 완료 조건: `gradle build` + `:persistence:test :domain:test -PintegrationTests=true`
 
 ## 프론트 — admin-frontend-v2
 다음 계획서(게임사 상세의 상태 변경).
 
 ## 통합 검증 (상위 폴더)
-- [ ] 실제 DB + 관리자 API + 에이전트 API: 점검 → 실행 10011 → 중지 → 10009 → 해제 → 문 통과
-- [ ] 워크스페이스 `CLAUDE.md` · 로드맵
+- [x] 실제 DB + 관리자 API + 에이전트 API: 점검 → 실행 10011 → 중지 → 10009 → 해제 → 문 통과
+- [x] 워크스페이스 `CLAUDE.md` · 로드맵
 
 ## 세션 로그
-- 2026-12-16 워크스페이스 — 계획서 작성.
+- 2026-12-16 워크스페이스 — 계획서 작성(PR #133).
+- 2026-12-16 xgs-api-v2 PR #87 머지(main `37226c7`) — 시그니처와 구현을 한 PR로.
+  - **확인한 것**: `gradle updateOpenApi` + `gradle build :persistence:test :domain:test -PintegrationTests=true` BUILD SUCCESSFUL — `ProviderStatusIT` 5 · `ProviderStatusServiceTest` 6 · `ProviderStatusApiTest` 5 · `ProviderGameApiTest` 14 · `ContractConformanceTest` 2 · `MigrationIT` 1(실패 0). 스냅샷 diff +114줄(오퍼레이션 하나 · `ProviderStatusRequest` · `ProviderDetail.statusReason` · `statusChangedAt`). 실제 DB(V0044 적용) + 관리자 API + 에이전트 API(DEV_SLOT · 에이전트 1): `viewer` · `ops1` 403 + 10003 · 빈 본문 400 + 10013 · 점검이 아닌 상태에 예정 종료 400 + 10013 · 지난 예정 종료 422 `PROVIDER_MAINTENANCE_END_PAST` · 점검 200(사유의 공백 뗌 · 시작 시각 = 바꾼 시각) · 같은 멱등 키 재생 200 · 게임 실행이 활성 10009(실행기 없음 — 게임사의 문 통과) → 점검 **10011** → 같은 예정 종료로 다시 422 `PROVIDER_STATUS_UNCHANGED` → 예정 종료 연장 200(시작 시각 그대로 · 사유와 바꾼 시각은 새 값) → 중지 200(점검 시간 지워짐) → 실행 10009("Invalid provider" — 게임사의 문) → 없는 게임사 404 + 10005 → 해제 200(넷 다 null) → 실행이 다시 실행기 없음 10009 → 다시 해제 422. 감사 로그에 `DENIED` 둘 · `FAILED` · `SUCCESS` 넷이 대상 종류 `provider`(ID 없음) · 사유 · 앞뒤 상태(`providerCode` 포함)와 함께 · 살아 있는 세션 수 그대로 · 두 앱 ERROR 0. 확인 뒤 게임사 상태 · 감사 로그 · 로그인 이력을 되돌렸다(로컬 DB에는 V0044가 적용된 채다).
+  - **확인하지 못한 것**: GitHub Actions(조직 설정) · 콜백 앱을 띄운 세션 인증 · 새 차감의 10011과 포인트 이동의 10011(읽는 자리는 IT가 봤다 — `LaunchRepository` · `GameSessionRepository`) · 동시에 온 두 요청 · 한글 사유를 curl로(테스트로만).
+  - **알아 둘 것**: 권한 인터셉터가 거절한 호출(403)과 본문 검사에서 떨어진 호출(빈 본문)은 감사 로그에 대상 종류 없이 남는다(컨트롤러에 닿기 전이다). 게임사 코드는 그 줄의 요청 주소에 있다.
+  - **남은 것**: 게임사 상세의 상태 변경 화면(프론트 — 다음 계획서 · `pnpm api:sync` 필요) · 게임 ON/OFF 쓰기 · 예정 종료의 자동 해제를 둘지 · 공개 여부의 쓰기 · `CONFIG_WRITE`(`SUPER`만)가 맞는지(사용자 확인).

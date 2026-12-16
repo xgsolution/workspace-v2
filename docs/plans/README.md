@@ -63,4 +63,4 @@
 | 0051 | 에이전트 비활성 · 해제 화면 — 에이전트 상세의 버튼과 사유 대화상자(권한 `AGENT_SUSPEND`) | done (2026-12-15) |
 | 0052 | 회원 차단 · 해제 API — `POST /admin/members/{memberId}/block` · `/unblock`(사유 필수 · 새 권한 `MEMBER_BLOCK`) | done (2026-12-15) |
 | 0053 | 회원 차단 · 해제 화면 — 회원 상세의 버튼과 사유 대화상자 · 차단 사유와 시각(권한 `MEMBER_BLOCK`) | done (2026-12-15) |
-| 0054 | 게임사 상태 변경 API — `PUT /admin/providers/{providerCode}/status`(점검 · 중지 · 해제 · 사유 필수 · 권한 `CONFIG_WRITE`) | agreed (2026-12-16) |
+| 0054 | 게임사 상태 변경 API — `PUT /admin/providers/{providerCode}/status`(점검 · 중지 · 해제 · 사유 필수 · 권한 `CONFIG_WRITE`) | done (2026-12-16) |
