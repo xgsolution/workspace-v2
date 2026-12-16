@@ -1,6 +1,6 @@
 # 0071 — 베팅 한도 화면
 
-상태: agreed(2026-12-17 · 계획서 0069의 순서 1 — 순차 진행 지시에 따라 묻지 않고 정함) · 담당: 프론트 @minjongi · 앞선 계획서: 0070(베팅 한도 조회 API) · 0069 · 로드맵 R7
+상태: done(2026-12-17 · admin-frontend-v2 PR #127 · 계획서 0069의 순서 1 — 순차 진행 지시에 따라 묻지 않고 정함) · 담당: 프론트 @minjongi · 앞선 계획서: 0070(베팅 한도 조회 API) · 0069 · 로드맵 R7
 
 ## 목적 (두 문장)
 베팅 한도 조회 API(0070)를 화면으로 연다. 실행 URL이 맞춰 보는 베팅라인 코드와 우리 한도 줄을 관리자가 DB 없이 본다.
@@ -16,12 +16,17 @@
 8. 쓰기 · 계약 변경 없음.
 
 ## 프론트 — admin-frontend-v2
-- [ ] `pnpm api:sync` · `features/bet-limits/{schema,api,queries,list-params,search-fields}.ts` · `components/bet-limit-table.tsx`
-- [ ] `app/[lang]/(dashboard)/provider/limit/page.tsx`(모드로 가른다) · `config/backend-screens.ts` · 다섯 사전 · 테스트 · `README.md` · `CLAUDE.md`
-- [ ] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` · 실제 백엔드 + 브라우저
+- [x] `pnpm api:sync` · `features/bet-limits/{schema,api,queries,list-params,search-fields}.ts` · `components/bet-limit-table.tsx`
+- [x] `app/[lang]/(dashboard)/provider/limit/page.tsx`(모드로 가른다) · `config/backend-screens.ts` · 다섯 사전 · 테스트 · `README.md` · `CLAUDE.md`
+- [x] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` · 실제 백엔드 + 브라우저
 
 ## 통합 검증 (상위 폴더)
-- [ ] 워크스페이스 `CLAUDE.md` · 로드맵 · 계획서 0069의 표
+- [x] 워크스페이스 `CLAUDE.md` · 로드맵 · 계획서 0069의 표
 
 ## 세션 로그
 - 2026-12-17 워크스페이스 — 계획서 작성.
+- 2026-12-17 admin-frontend-v2 PR #127 머지(main `afb12ed` · 브랜치 커밋 `852c925`).
+  - **계획과 달라진 것**: 폴더 이름이 `features/bet-limits`가 아니라 **`features/bet-limit-list`** 다(사전은 `betLimitList`) — `bet-limits` · `betLimit`은 레거시의 에이전트별 벳 리밋 대화상자가 쓰고 있었다. 작업 중 그 폴더의 파일 셋을 같은 이름으로 덮어썼다가 커밋 전에 git으로 되돌렸다(레거시 파일은 바뀌지 않았다).
+  - **확인한 것**: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` 통과(테스트 파일 351 · 테스트 2,624). 실제 백엔드 + 브라우저(`admin` · 한국어 · 우리 한도 셋을 넣고 끝에 지웠다): 제목 "베팅 한도" · 열 열넷 · 다섯 줄이 DB와 같음(빈 축 "전체" · 미지정 `-` · `250.5` · `1,000,000.25`) · 링크(게임사 상세 넷 · 에이전트 둘 · 회원 하나) · 안내 두 줄 · 조건 칸에 에이전트 ID 3을 넣어 조회하니 한 줄 · 관리자 API 오류 로그 0.
+  - **확인하지 못한 것**: GitHub Actions · 한국어 밖의 네 언어 · `AGENT_READ`가 없는 계정의 화면(테스트로만) · 목 모드의 `/provider/limit`(레거시 화면 — 코드를 바꾸지 않았다) · 쪽 넘김(줄이 25보다 적다).
+  - **남은 것**: 메뉴 이름은 사전의 `nav.providerLimit`("제한") 그대로이고 화면 제목은 "베팅 한도"다 — 두 모드가 메뉴 글자를 함께 써서 그대로 두었다.
