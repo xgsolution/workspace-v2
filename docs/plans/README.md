@@ -83,5 +83,5 @@
 | 0071 | 베팅 한도 화면 — `/provider/limit`의 백엔드 모드(page 목록 · 조건 여섯 · 권한 `CONFIG_READ` · 목 없음) | done (2026-12-17) |
 | 0072 | 보존 정책 조회 API — `GET /admin/retention-policies`(쪽 없음 · 권한 `CONFIG_READ` · 읽기만) | done (2026-12-17) |
 | 0073 | 보존 정책 화면 — 새 주소 `/config/retention`(목록 하나 · 목까지 · 권한 `CONFIG_READ`) | done (2026-12-17) |
-| 0074 | 에이전트별 변형 조회 · 쓰기 API — `GET /admin/agents/{agentId}/provider-variants` · `PUT …/{providerCode}/{variantType}`(권한 `AGENT_READ` · `AGENT_WRITE`) | agreed (2026-12-17) |
-| 0075 | 에이전트별 변형 화면 — 에이전트 상세의 "게임사별 변형" 카드 | agreed (2026-12-17) |
+| 0074 | 에이전트별 변형 조회 · 쓰기 API — `GET /admin/agents/{agentId}/provider-variants` · `PUT …/{providerCode}/{variantType}`(권한 `AGENT_READ` · `AGENT_WRITE`) | done (2026-12-17) |
+| 0075 | 에이전트별 변형 화면 — 에이전트 상세의 "게임사별 변형" 카드 | done (2026-12-17) |
