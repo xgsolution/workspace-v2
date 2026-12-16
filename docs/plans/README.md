@@ -67,4 +67,4 @@
 | 0055 | 게임사 상태 변경 화면 — 게임사 상세의 버튼과 대화상자(상태 · 사유 · 점검의 예정 종료 · 권한 `CONFIG_WRITE`) | done (2026-12-16) |
 | 0056 | 게임 ON/OFF API — `PUT /admin/games/{gameId}/enabled`(사유 필수 · 권한 `CONFIG_WRITE`) | done (2026-12-16) |
 | 0057 | 게임 ON/OFF 화면 — 게임 목록의 행 동작과 대화상자(사유 · 권한 `CONFIG_WRITE`) · 끈 일시 · 사유 열 | done (2026-12-16) |
-| 0058 | 에이전트별 게임 ON/OFF API — `GET /admin/agents/{agentId}/disabled-games` · `PUT …/games/{gameId}/enabled`(사유 필수 · 권한 `AGENT_WRITE`) | agreed (2026-12-16) |
+| 0058 | 에이전트별 게임 ON/OFF API — `GET /admin/agents/{agentId}/disabled-games` · `PUT …/games/{gameId}/enabled`(사유 필수 · 권한 `AGENT_WRITE`) | done (2026-12-16) |

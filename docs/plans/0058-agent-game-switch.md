@@ -1,6 +1,6 @@
 # 0058 — 에이전트별 게임 ON/OFF API
 
-상태: agreed(2026-12-16 · 순차 진행 지시에 따라 묻지 않고 정함) · 담당: 백엔드 @minjongi · 앞선 계획서: 0056(게임 ON/OFF — 같은 틀) · 0022 · 0021(읽는 판정) · 로드맵 R7
+상태: done(2026-12-16 · xgs-api-v2 PR #89 · 순차 진행 지시에 따라 묻지 않고 정함) · 담당: 백엔드 @minjongi · 앞선 계획서: 0056(게임 ON/OFF — 같은 틀) · 0022 · 0021(읽는 판정) · 로드맵 R7
 
 ## 목적 (두 문장)
 에이전트별 게임 끄기(`agent_game_disabled` — 행 존재 = 그 에이전트에서 그 게임 OFF)는 실행과 콜백의 판정이 이미 읽지만 행을 넣고 지울 길이 DB뿐이다. 관리자 API로 한 에이전트의 꺼진 게임을 보고, 게임 하나를 끄고 켠다.
@@ -19,19 +19,24 @@
 9. 넣지 않는 것: 여러 게임 한 번에 · 게임사 단위로 전부 · 하부 에이전트에 물려주기 · Redis `goff:{agent}`(판정이 아직 DB를 읽는다) · 게임 목록에 에이전트별 상태를 섞는 조건 · 에이전트 쪽 관리자의 쓰기.
 
 ## 계약 변경 — xgs-api-v2
-- [ ] `listAgentDisabledGames` · `setAgentGameEnabled` · `AgentDisabledGame` · `AgentGameEnabledRequest` · `AgentGameSwitch` · 스냅샷(`updateOpenApi`)
+- [x] `listAgentDisabledGames` · `setAgentGameEnabled` · `AgentDisabledGame` · `AgentGameEnabledRequest` · `AgentGameSwitch` · 스냅샷(`updateOpenApi`)
 
 ## 서버 — xgs-api-v2
-- [ ] `domain/provider`(`AgentGameSwitchService` · `AgentGameSwitchRepository`) · `AgentGameController`
-- [ ] 테스트: 서비스 규칙 · 실제 DB(IT — 넣은 행이 실행 · 콜백의 판정에 읽히는지 · 다른 에이전트는 그대로) · API(입력 · 권한)
-- [ ] 완료 조건: `gradle build` + `:persistence:test :domain:test -PintegrationTests=true`
+- [x] `domain/provider`(`AgentGameSwitchService` · `AgentGameSwitchRepository`) · `AgentGameController`
+- [x] 테스트: 서비스 규칙 · 실제 DB(IT — 넣은 행이 실행 · 콜백의 판정에 읽히는지 · 다른 에이전트는 그대로) · API(입력 · 권한)
+- [x] 완료 조건: `gradle build` + `:persistence:test :domain:test -PintegrationTests=true`
 
 ## 프론트 — admin-frontend-v2
 다음 계획서(에이전트 상세의 꺼진 게임 구역).
 
 ## 통합 검증 (상위 폴더)
-- [ ] 실제 DB + 관리자 API + 에이전트 API(기준 실행기): 끄기 → 그 에이전트의 실행 10008 → 켜기 → 200
-- [ ] 워크스페이스 `CLAUDE.md` · 로드맵
+- [x] 실제 DB + 관리자 API + 에이전트 API(기준 실행기): 끄기 → 그 에이전트의 실행 10008 → 켜기 → 200
+- [x] 워크스페이스 `CLAUDE.md` · 로드맵
 
 ## 세션 로그
 - 2026-12-16 워크스페이스 — 계획서 작성.
+- 2026-12-16 xgs-api-v2 PR #89 머지(main `c925d39`) — 시그니처와 구현을 한 PR로. 마이그레이션 없음.
+  - **확인한 것**: `gradle updateOpenApi` + `gradle build :persistence:test :domain:test -PintegrationTests=true` BUILD SUCCESSFUL — `AgentGameSwitchIT` 4 · `AgentGameSwitchServiceTest` 5 · `AgentGameSwitchApiTest` 6 · `GameSwitchIT` 5 · `ContractConformanceTest` 2 · `MigrationIT` 1, 실패 0. 실제 DB + 관리자 API + 에이전트 API(기준 실행기 · 에이전트 1 · `dev-slot-fruits`): 실행 200 → `viewer` 쓰기 403 + 10003 · 조회 200(빈 목록) → 빈 본문 400 + 10013 → 이미 켜진 것을 켜기 422 `AGENT_GAME_ENABLED_UNCHANGED` → `ops1`(`OPERATOR`) 끄기 200(사유의 앞뒤 공백을 뗀다 · `disabledBy` = ops1의 ID) · 같은 멱등 키 재생 200 → **실행 403 + 10008** → 목록에 한 줄(`disabledByLoginId` · 전체 스위치 `enabled: true`) · 에이전트 2의 목록은 빔 · 게임 목록의 전체 스위치는 그대로 → 다시 끄기 422 → 없는 게임 · 없는 에이전트 404 + 10005(조회도) → 켜기 200(사유 · 관리자 · 시각 null) → 실행 200. 감사 로그 `DENIED` 1 · `FAILED` · `SUCCESS`(대상 `agent_game_disabled:1` · 앞뒤 상태). 두 앱의 ERROR 로그 0. 확인 뒤 로컬 DB를 되돌렸다(감사 948 / 로그인 25 · 꺼진 행 0).
+  - **확인하지 못한 것**: GitHub Actions(조직 설정) · 콜백 앱을 띄운 세션 인증 · 새 차감의 10008(읽는 자리는 IT가 봤다 — `GameSessionRepository`) · 동시에 온 두 요청(PK가 막는 것은 리포지토리 테스트로만) · 한글 사유(curl 제약으로 영문).
+  - **알아 둘 것**: `AGENT_WRITE`를 쓰는 첫 오퍼레이션이다 — `OPERATOR`가 이 권한을 갖고 있어 운영 담당자가 에이전트별 스위치를 바꿀 수 있다(전체 스위치는 `SUPER`만). 없는 에이전트로 온 쓰기의 감사 줄에도 대상 ID(그 번호)가 적힌다.
+  - **남은 것**: 에이전트 상세의 꺼진 게임 구역(프론트 — 다음 계획서 · `pnpm api:sync` 필요) · 여러 게임 한 번에 · 게임사 단위 · 하부 에이전트에 물려주기 · Redis `goff:{agent}` · `AGENT_WRITE`로 여는 것이 맞는지(사용자 확인).
