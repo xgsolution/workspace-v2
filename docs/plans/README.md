@@ -81,5 +81,5 @@
 | 0069 | R7의 남은 화면 — 목 화면 22개의 분류(연다 · 정한 뒤 · 다른 일과 함께 · 열지 않는다) · 순서 · 정할 것 여덟 | draft (2026-12-17) |
 | 0070 | 베팅 한도 조회 API — `GET /admin/bet-limits`(page 방식 · 조건 여섯 · 권한 `CONFIG_READ` · 읽기만) | done (2026-12-17) |
 | 0071 | 베팅 한도 화면 — `/provider/limit`의 백엔드 모드(page 목록 · 조건 여섯 · 권한 `CONFIG_READ` · 목 없음) | done (2026-12-17) |
-| 0072 | 보존 정책 조회 API — `GET /admin/retention-policies`(쪽 없음 · 권한 `CONFIG_READ` · 읽기만) | agreed (2026-12-17) |
-| 0073 | 보존 정책 화면 — 새 주소 `/config/retention`(목록 하나 · 목까지 · 권한 `CONFIG_READ`) | agreed (2026-12-17) |
+| 0072 | 보존 정책 조회 API — `GET /admin/retention-policies`(쪽 없음 · 권한 `CONFIG_READ` · 읽기만) | done (2026-12-17) |
+| 0073 | 보존 정책 화면 — 새 주소 `/config/retention`(목록 하나 · 목까지 · 권한 `CONFIG_READ`) | done (2026-12-17) |
