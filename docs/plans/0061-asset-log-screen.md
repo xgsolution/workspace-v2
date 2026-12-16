@@ -1,6 +1,6 @@
 # 0061 — 원장(자산 로그) 화면
 
-상태: agreed(2026-12-16 · 순차 진행 지시에 따라 묻지 않고 정함) · 담당: 프론트 @minjongi · 앞선 계획서: 0060(원장 조회 API) · 0049(로그인 이력 화면 — 같은 틀) · 로드맵 R7
+상태: done(2026-12-16 · admin-frontend-v2 PR #121 · 순차 진행 지시에 따라 묻지 않고 정함) · 담당: 프론트 @minjongi · 앞선 계획서: 0060(원장 조회 API) · 0049(로그인 이력 화면 — 같은 틀) · 로드맵 R7
 
 ## 목적 (두 문장)
 원장 조회 API(0060)가 생겼지만 화면이 없어 운영자는 잔액의 내력을 볼 수 없다. 새 화면에서 원장의 줄을 기간과 조건으로 읽는다.
@@ -18,15 +18,19 @@
 없음(0060).
 
 ## 프론트 — admin-frontend-v2
-- [ ] `pnpm api:sync`
-- [ ] `features/asset-logs`(schema · api · queries · list-params · search-fields · mock-db · 표) · 페이지 · 목 라우트 · 메뉴 · `backend-screens` · 다섯 사전
-- [ ] 테스트 · README 표 · `CLAUDE.md`
-- [ ] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build`
+- [x] `pnpm api:sync`
+- [x] `features/asset-logs`(schema · api · queries · list-params · search-fields · mock-db · 표) · 페이지 · 목 라우트 · 메뉴 · `backend-screens` · 다섯 사전
+- [x] 테스트 · README 표 · `CLAUDE.md`
+- [x] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build`
 
 ## 통합 검증 (상위 폴더)
-- [ ] 실제 백엔드 + 브라우저: 목록 · 조건 · 이전 / 다음 · 보낼 수 없는 조건의 안내 · 메뉴
-- [ ] 목 모드로 열리는지
-- [ ] 워크스페이스 `CLAUDE.md` · 로드맵
+- [x] 실제 백엔드 + 브라우저: 목록 · 조건 · 이전 / 다음 · 보낼 수 없는 조건의 안내 · 메뉴
+- [x] 목 모드로 열리는지
+- [x] 워크스페이스 `CLAUDE.md` · 로드맵
 
 ## 세션 로그
 - 2026-12-16 워크스페이스 — 계획서 작성.
+- 2026-12-16 admin-frontend-v2 PR #121 머지(main `263e8d8`) — `pnpm api:sync`(xgs-api-v2@9374408) 포함.
+  - **확인한 것**: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` 통과(테스트 파일 339 · 테스트 2,523 · 새 테스트 파일 넷). 실제 백엔드 + 브라우저(`admin` · 한국어 · `/ko/transaction/ledger`): 14개 열 · 기간 없이 열면 최근 이레로 로컬 DB의 아홉 줄(API의 건수와 같음) · 월렛 줄의 "마스터 · 그룹 · 월렛 통화"와 회원 줄의 회원 · 게임사 · 에이전트 · 회원 · 월렛 마스터 링크 · 조건(자산 종류 + 통화 → 세 줄) · 근거 ID만 준 주소는 조회하지 않고 "근거 ID 는 근거의 종류와 함께 입력하세요." · 메뉴 "원장" · 콘솔 오류 0 · 관리자 API 오류 로그 0. 목 모드 + 브라우저(데모 계정): 여덟 줄 · 포인트 이동 상세 · 월렛 · 내부 이동 번호 링크(가리키는 목 API는 200) · 게임 거래 · 에이전트 · 회원 링크는 없음. 확인 뒤 감사 로그 · 로그인 이력을 되돌렸고 탭 · 개발 서버 · 컨테이너를 정리했다.
+  - **확인하지 못한 것**: GitHub Actions(조직 설정) · 한국어 밖의 네 언어 화면(사전의 열쇠는 테스트가 본다) · `viewer` · `ops1`로 본 화면(링크의 권한 분기는 테스트로만) · 이전 / 다음(로컬 줄이 50줄보다 적다 — 테스트와 0060의 API 확인으로만) · 조건 칸에 입력해 조회하는 것(주소로만 넣어 봤다) · 실제 백엔드에서 근거 · 내부 이동 번호 링크(로컬 줄은 전부 시작 잔액이라 근거가 `manual`뿐이다).
+  - **남은 것**: 월렛 상세 · 회원 상세에서 이 화면으로 오는 버튼 · 한 건 화면 · 합계 · "그 시각의 잔액".
