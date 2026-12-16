@@ -1,6 +1,6 @@
 # 0068 — 게임 거래 상세에서 게임사 콜백 로그로
 
-상태: agreed(2026-12-17 · 순차 진행 지시에 따라 묻지 않고 정함) · 담당: 프론트 @minjongi · 앞선 계획서: 0067(게임사 콜백 로그 화면) · 0029(게임 거래 상세) · 로드맵 R7
+상태: done(2026-12-17 · admin-frontend-v2 PR #126 · 순차 진행 지시에 따라 묻지 않고 정함) · 담당: 프론트 @minjongi · 앞선 계획서: 0067(게임사 콜백 로그 화면) · 0029(게임 거래 상세) · 로드맵 R7
 
 ## 목적 (두 문장)
 게임사 콜백 로그 화면(0067)은 거래 ID와 기간을 손으로 넣어야 그 거래를 만든 호출을 볼 수 있다. 그 번호와 시각을 아는 게임 거래 상세에서 바로 간다.
@@ -11,11 +11,15 @@
 3. 계약 변경 · 새 주소 · 메뉴 · 목 변경 없음. 다섯 사전에 글자 하나.
 
 ## 프론트 — admin-frontend-v2
-- [ ] 게임 거래 상세 · 다섯 사전 · 테스트 · `README.md` · `CLAUDE.md`
-- [ ] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build`
+- [x] 게임 거래 상세 · 다섯 사전 · 테스트 · `README.md` · `CLAUDE.md`
+- [x] 완료 조건: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build`
 
 ## 통합 검증 (상위 폴더)
-- [ ] 워크스페이스 `CLAUDE.md` · 로드맵
+- [x] 워크스페이스 `CLAUDE.md` · 로드맵
 
 ## 세션 로그
 - 2026-12-17 워크스페이스 — 계획서 작성.
+- 2026-12-17 admin-frontend-v2 PR #126 머지(main `f78b2b0`).
+  - **확인한 것**: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` 통과(테스트 파일 348 · 테스트 2,605) — 버튼의 주소(거래 ID + UTC 이틀 · 해의 경계 포함)와 "모든 거래에 있다"는 컴포넌트 테스트로 봤다.
+  - **확인하지 못한 것**: 브라우저(로컬 DB에 게임 거래가 없어 게임 거래 상세를 열 수 없다) · GitHub Actions(조직 설정) · 한국어 밖의 네 언어.
+  - **남은 것**: 없음(우리가 답한 본문의 저장은 0066의 남은 것).
