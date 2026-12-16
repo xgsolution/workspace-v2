@@ -69,4 +69,4 @@
 | 0057 | 게임 ON/OFF 화면 — 게임 목록의 행 동작과 대화상자(사유 · 권한 `CONFIG_WRITE`) · 끈 일시 · 사유 열 | done (2026-12-16) |
 | 0058 | 에이전트별 게임 ON/OFF API — `GET /admin/agents/{agentId}/disabled-games` · `PUT …/games/{gameId}/enabled`(사유 필수 · 권한 `AGENT_WRITE`) | done (2026-12-16) |
 | 0059 | 에이전트별 게임 ON/OFF 화면 — 에이전트 상세의 "꺼진 게임" 카드(목록 · 끄기 · 켜기 · 사유 · 권한 `AGENT_WRITE`) | done (2026-12-16) |
-| 0060 | 자산 로그(원장) 조회 API — `GET /admin/asset-logs`(커서 · 기간 필수 · 7일까지 · 권한 `TXN_READ`) | agreed (2026-12-16) |
+| 0060 | 자산 로그(원장) 조회 API — `GET /admin/asset-logs`(커서 · 기간 필수 · 7일까지 · 권한 `TXN_READ`) | done (2026-12-16) |
