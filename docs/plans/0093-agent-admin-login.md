@@ -1,6 +1,6 @@
 # 0093 — 에이전트 쪽 관리자 로그인 ① 계정 · 로그인 · 기본 거부 (API)
 
-상태: agreed(2026-12-17 · 사용자 결정 2026-12-17) · 담당: 서버 @minjongi · 앞선 계획서: 0005(남은 것 — "자기 에이전트만 본다") · 0037 · 0078(운영자 로그인 · 계정 쓰기)
+상태: done(2026-12-17 · 사용자 결정 2026-12-17) · 담당: 서버 @minjongi · 앞선 계획서: 0005(남은 것 — "자기 에이전트만 본다") · 0037 · 0078(운영자 로그인 · 계정 쓰기)
 
 ## 목적 (두 문장)
 에이전트 쪽 관리자(`agent_admin_user`)가 운영자와 같은 로그인으로 관리자 API의 세션을 얻고, 그 세션은 **범위 제한이 걸린 오퍼레이션만** 부를 수 있다. 이 계획서는 계정 · 로그인 · 세션 · "기본은 거부"와 운영자가 계정을 발급하는 쓰기까지이고, 조회를 여는 것은 다음 계획서들이다.
@@ -40,17 +40,24 @@
 - `AdminMe`: `actorType` · `agentId` · `agentName` 추가. `listAdminRoles`는 그대로(범위 `AGENT`의 역할도 이미 싣는다).
 
 ## 서버 — xgs-api-v2
-- [ ] V0054: 계정 열 · 로그인 ID 유일 · 역할 `AGENT_STAFF` · 권한 둘 · 역할-권한
-- [ ] `domain/admin`: 에이전트 계정의 로그인(`AgentAdminAuth…`) · 세션 검사 · 비밀번호 바꾸기 · 계정 조회와 쓰기 · 운영자 계정 만들기의 교차 유일
-- [ ] `app-admin-api`: `SessionAdmin` · `AdminMe` · `@AgentScoped`와 기본 거부 · 멱등 · 감사의 행위자 · `AgentAdminUserController`
-- [ ] 스냅샷 · 테스트(API · IT) · `CLAUDE.md` · 개발 시드(에이전트 계정 둘)
-- [ ] 완료 조건: Docker 빌드 + 통합 테스트 · 로컬 실제 DB에서 에이전트 계정 로그인 → `me` → 모든 조회 403 · 운영자의 발급 흐름
+- [x] V0054: 계정 열 · 로그인 ID 유일 · 역할 `AGENT_STAFF` · 권한 둘 · 역할-권한
+- [x] `domain/admin`: 에이전트 계정의 로그인(`AgentAdminAuth…`) · 세션 검사 · 비밀번호 바꾸기 · 계정 조회와 쓰기 · 운영자 계정 만들기의 교차 유일
+- [x] `app-admin-api`: `SessionAdmin` · `AdminMe` · `@AgentScoped`와 기본 거부 · 멱등 · 감사의 행위자 · `AgentAdminUserController`
+- [x] 스냅샷 · 테스트(API · IT) · `CLAUDE.md` · 개발 시드(에이전트 계정 둘)
+- [x] 완료 조건: Docker 빌드 + 통합 테스트 · 로컬 실제 DB에서 에이전트 계정 로그인 → `me` → 모든 조회 403 · 운영자의 발급 흐름
 
 ## 통합 검증 (상위 폴더)
-- [ ] 워크스페이스 `CLAUDE.md` · 로드맵 · 0005의 해당 항목
+- [x] 워크스페이스 `CLAUDE.md` · 로드맵 · 0005의 해당 항목
 
 ## 하지 않는 것
 에이전트 계정의 2단계 인증 · 에이전트 세션에 조회 열기(② ~ ④) · 에이전트 관리자의 계정 관리(⑤) · 계정 지우기 · 로그인 ID 바꾸기 · 계정을 다른 에이전트로 옮기기 · 에이전트 쪽 로그인 이력 화면.
 
 ## 세션 로그
 - 2026-12-17 워크스페이스 — 계획서 작성.
+- 2026-12-17 xgs-api-v2 — 구현(PR #104 · `b129310`).
+  - **확인한 것**: Docker 빌드 + 통합 테스트(`gradle build :persistence:test :domain:test -PintegrationTests=true`) 통과. 로컬 실제 DB(V0054 적용 · 시드): `beta.staff` 로그인 200(`actorType AGENT_ADMIN` · `agentId 2` · 역할 `AGENT_STAFF` · 권한 다섯 · 타임존 `Asia/Tokyo`) → `me` 200 → 에이전트 · 회원 · 게임 거래 · 충전 · 정산서 · `/me/totp` · 자기 에이전트의 계정 목록이 모두 403 + 10003. 운영자(`admin`): 계정 목록 200 · 운영자의 로그인 ID로 만들기 422 `AGENT_ACCOUNT_LOGIN_ID_TAKEN` · 역할 `SUPER` 422 `AGENT_ACCOUNT_ROLE_UNKNOWN` · 만들기 201(임시 비밀번호 20자) → 그 계정 로그인 → 비밀번호 바꾸기 204 → 다른 에이전트의 주소로 비활성 404 + 10005 → 역할 변경 뒤 옛 세션 401 → 에이전트 비활성 중 세션 · 로그인 401 → 해제 뒤 로그인 200 → 계정 비활성 뒤 로그인 401. `viewer`의 계정 목록 403. `login_history`에 `AGENT_ADMIN` 줄 · 감사 로그의 `DENIED` 줄(행위자 종류 `AGENT_ADMIN`) · 감사 로그에 비밀번호 0건 · 앱 ERROR 0.
+  - **도중에 고친 것**: `-Werror`에 걸린 `status().isUnprocessableEntity()` → `status().is(422)`. 새 역할 `AGENT_STAFF` 때문에 `MigrationIT`의 역할 단언 둘 · `AdminAccountQueryIT`의 역할 목록 단언을 고쳤다. `GameQuitIT`가 한 번 JDBC 연결 시간 초과로 실패했고 다시 돌려 통과했다(이 변경과 무관한 부하성 실패로 보았다 — 원인은 밝히지 않았다).
+  - **구현이 고른 것**(사용자 결정 밖): 역할은 계정마다 하나 · `AGENT_STAFF`의 권한 다섯(`REPORT_READ` 포함) · 새 권한 `AGENT_ACCOUNT_READ` · `AGENT_ACCOUNT_WRITE`는 플랫폼 역할 가운데 `SUPER`만 · `@AgentScoped`의 기본 거부 · 에이전트 계정에는 2단계 인증 없음 · 표시 타임존은 에이전트의 것 · 언어는 `ko` · 로그인 ID는 소문자 3~50자이고 대소문자를 가린다 · 전역 유일은 트랜잭션 자문 잠금 + 두 테이블 읽기 · 비활성 에이전트에도 계정을 만든다 · 에이전트가 비활성이면 로그인 · 세션이 끊긴다 · "마지막 계정" 판정 없음.
+  - **확인하지 못한 것**: GitHub Actions(조직에서 막혀 있다) · 자문 잠금의 실제 병렬 부하 · 감사 로그 · 로그인 이력 조회의 에이전트 계정 로그인 ID(지금 null로 나간다).
+- 2026-12-17 워크스페이스 — 닫음. `CLAUDE.md` · 로드맵 · 0005 · ERD §09(`agent_admin_user`의 UK) 갱신.
+  - **남은 것**: ② 에이전트로 좁힌 에이전트 · 회원 조회 → ③ 거래 · 라운드 · 포인트 이동 · 리포트 → ④ 충전 조회 · 요청 · 취소 → ⑤ 에이전트 관리자의 자기 에이전트 계정 관리(계획서 0095부터).

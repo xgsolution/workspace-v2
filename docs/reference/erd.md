@@ -1546,7 +1546,7 @@ DB는 기록하고, Redis는 판정한다. 아래 여덟 패턴이 전부이고 
 |  | ledger_check_issue | PK issue_id · FK run_id · kind CHAIN_GAP\|CHAIN_BREAK\|DUPLICATE_SEQ\|BALANCE_MISMATCH\|TRANSFER_UNBALANCED\|UNCHECKED_ASSET · **append-only** · `asset_log`로의 하드 FK 없음 | G2 · 계획서 0009 |
 |  | retention_policy | PK table_name · retain_days ≥ min_days · 사유 필수 · 거래 기본 60일 | 보존 정책 |
 | 관리자 | admin_user | PK admin_id · UK login_id | D10 |
-|  | agent_admin_user | PK agent_admin_id · UK (agent_id, login_id) | D10 D16 |
+|  | agent_admin_user | PK agent_admin_id · UK login_id(전역 — `admin_user`와도 합쳐 하나 · 구현 V0054 · 계획서 0093) · IX (agent_id, agent_admin_id) | D10 D16 |
 |  | admin_role | PK role_code | D10 |
 |  | admin_permission | PK permission_code | D10 |
 |  | admin_role_permission | PK (role_code, permission_code) | D10 |
