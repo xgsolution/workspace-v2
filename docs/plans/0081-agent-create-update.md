@@ -1,6 +1,6 @@
 # 0081 — 에이전트 만들기 · 고치기 API
 
-상태: agreed(2026-12-17 · 계획서 0069의 순서 8 — 정할 것 ①은 2026-12-17 사용자 결정) · 담당: 서버 @minjongi · 로드맵 R7
+상태: done(2026-12-17 · 계획서 0069의 순서 8 — 정할 것 ①은 2026-12-17 사용자 결정) · 담당: 서버 @minjongi · 로드맵 R7
 
 ## 목적 (두 문장)
 관리자 API로 에이전트를 만들고(지금은 시드 · SQL로만 생긴다) 이름 · 타임존을 고친다. 만들기는 에이전트 한 줄만이고, 월렛 · API 연동은 이미 있는 쓰기가 맡는다.
@@ -23,13 +23,18 @@
 9. 지우기 · 계층 이동 · 모드 바꾸기는 없다.
 
 ## 계약 변경 · 서버 — xgs-api-v2
-- [ ] V0048(`agent_name_lower_uk`) · `domain/agent`: `AgentCommandService.create` · `update` · `AgentRepository`(잠금 · insert · update)
-- [ ] `app-admin-api`: `AgentController`(`createAgent` · `updateAgent`) · DTO `AgentCreateRequest` · `AgentUpdateRequest` · `openapi/admin-api.json`
-- [ ] 테스트: 단위(규칙) · API · IT(실제 DB — 유일 인덱스 · 동시 만들기 · 단계)
-- [ ] 완료 조건: Docker 빌드 + 통합 테스트 · 로컬 실제 DB에 붙여 확인(만든 에이전트가 목록 · 계층 · 상세에 나오고, 이어서 키 발급 · 월렛 소속이 되는 것)
+- [x] V0048(`agent_name_lower_uk`) · `domain/agent`: `AgentWriteService.create` · `update`(새 서비스 — 비활성 · 해제의 `AgentCommandService`와 따로 두었다) · `AgentRepository`(잠금 · insert · update)
+- [x] `app-admin-api`: `AgentController`(`createAgent` · `updateAgent`) · DTO `AgentCreateRequest` · `AgentUpdateRequest` · `openapi/admin-api.json`
+- [x] 테스트: 단위(규칙) · API · IT(실제 DB — 유일 인덱스 · 동시 만들기 · 단계)
+- [x] 완료 조건: Docker 빌드 + 통합 테스트 · 로컬 실제 DB에 붙여 확인(만든 에이전트가 목록 · 계층 · 상세에 나오고, 이어서 키 발급 · 월렛 소속이 되는 것)
 
 ## 통합 검증 (상위 폴더)
-- [ ] 워크스페이스 `CLAUDE.md` · 로드맵 · 계획서 0069의 표
+- [x] 워크스페이스 `CLAUDE.md` · 로드맵 · 계획서 0069의 표
 
 ## 세션 로그
 - 2026-12-17 워크스페이스 — 계획서 작성. 결정 3(이름 유일) · 4(비활성 상위 아래 허용 · 상위 없음은 422) · 2(둘을 통째로)는 사용자 결정 밖에서 구현이 정한 것이다.
+- 2026-12-17 xgs-api-v2 — 구현(PR #98 · V0048).
+  - **확인한 것**: Docker 빌드 + 통합 테스트 통과(`AgentWriteServiceTest` 8 · `AgentWriteIT` 5 — 유일 인덱스 · 10단계 한도 · 같은 이름의 동시 만들기 8 → 하나 · `AgentWriteApiTest` 6 · 계약 테스트 2). 로컬 실제 DB(V0048 적용): 최상위 만들기 201 · `ops1`(OPERATOR)이 다른 모드의 하부 만들기 201(단계 2) · 대소문자만 다른 이름 422 `AGENT_NAME_TAKEN` · 없는 상위 422 `AGENT_PARENT_NOT_FOUND` · `+09:00` 400 + 10013 · 모르는 모드 400 · `viewer` 403 · 멱등 키 없음 400 · 고치기 200(이름 · 타임존 · `updatedAt`) · 같은 값 422 `AGENT_UNCHANGED` · 남의 이름 422 · 없는 에이전트 404 + 10005 · 상세 · 상위 경로 · 계층 · 목록에 나옴(상위의 이름이 바뀌면 하부의 상위 이름도 따라온다) · **만든 에이전트에 이어서 API 키 발급과 월렛 마스터 만들기가 됨** · 비활성인 상위(#4) 아래 만들기(단계 3) · 감사 로그의 사유 · 앞 · 뒤 상태. 앱 로그의 ERROR 0줄.
+  - **도중에 고친 것**: 없음(계획대로). 서비스 이름만 계획과 다르다(`AgentWriteService`).
+  - **확인하지 못한 것**: GitHub Actions · 이름이 이미 겹친 DB에서의 V0048(로컬 · 시드에는 없다 — 그런 DB에서는 마이그레이션이 실패한다) · 실제 10단계 계층을 관리자 API로 쌓아 보는 것(통합 테스트로만).
+  - **남은 것**: 에이전트 지우기 · 계층 이동 · 모드 바꾸기(없음 — 정한 대로).
