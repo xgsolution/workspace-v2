@@ -92,5 +92,5 @@
 | 0080 | 관리자 계정 쓰기 화면 — 계정 만들기 · 비활성 · 역할 변경 · 잠금 풀기 · 비밀번호 초기화 | done (2026-12-17) |
 | 0081 | 에이전트 만들기 · 고치기 API — `POST /admin/agents` · `PUT /admin/agents/{agentId}`(이름 · 타임존) · 이름 유일(V0048) · 권한 `AGENT_WRITE` | done (2026-12-17) |
 | 0082 | 에이전트 만들기 · 고치기 화면 — 에이전트 목록의 "에이전트 만들기" · 상세의 "정보 수정" | done (2026-12-17) |
-| 0083 | 관리자 로그인의 2단계 인증(TOTP) API — 내 2단계 인증 `/admin/me/totp` · 로그인의 `totpCode` · 풀어 주기 `POST /admin/admin-users/{adminId}/totp-reset` · V0049 | agreed (2026-12-17) |
-| 0084 | 2단계 인증 화면 — 로그인의 코드 입력 · `/auth/two-factor` · 관리자 계정의 "2단계 인증 풀기" | agreed (2026-12-17) |
+| 0083 | 관리자 로그인의 2단계 인증(TOTP) API — 내 2단계 인증 `/admin/me/totp` · 로그인의 `totpCode` · 풀어 주기 `POST /admin/admin-users/{adminId}/totp-reset` · V0049 | done (2026-12-17) |
+| 0084 | 2단계 인증 화면 — 로그인의 코드 입력 · `/auth/two-factor` · 관리자 계정의 "2단계 인증 풀기" | done (2026-12-17) |
