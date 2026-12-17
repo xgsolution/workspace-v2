@@ -94,3 +94,5 @@
 | 0082 | 에이전트 만들기 · 고치기 화면 — 에이전트 목록의 "에이전트 만들기" · 상세의 "정보 수정" | done (2026-12-17) |
 | 0083 | 관리자 로그인의 2단계 인증(TOTP) API — 내 2단계 인증 `/admin/me/totp` · 로그인의 `totpCode` · 풀어 주기 `POST /admin/admin-users/{adminId}/totp-reset` · V0049 | done (2026-12-17) |
 | 0084 | 2단계 인증 화면 — 로그인의 코드 입력 · `/auth/two-factor` · 관리자 계정의 "2단계 인증 풀기" | done (2026-12-17) |
+| 0085 | 실적 정산서 API — `GET · POST /admin/settlements` · 다시 계산 · 확정(불변 · D18) · 지급 표시 · 버리기 · V0050 · 권한 `SETTLEMENT_READ` · `SETTLEMENT_WRITE` | agreed (2026-12-17) |
+| 0086 | 실적 정산서 화면 — `/report/settlement` 목록 · 한 건 · 만들기 · 확정 · 지급 표시 | agreed (2026-12-17) |
