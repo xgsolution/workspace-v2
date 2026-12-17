@@ -78,7 +78,7 @@
 | 0066 | 게임사 콜백 원문 로그 조회 API — `GET /admin/provider-callback-logs` · `/{logId}`(커서 · 기간 필수 · 7일까지 · 권한 `TXN_READ`) | done (2026-12-17) |
 | 0067 | 게임사 콜백 원문 로그 화면 — `/transaction/provider-callback` · `/{logId}`(커서 목록 · 한 건 · 목까지 · 권한 `TXN_READ`) | done (2026-12-17) |
 | 0068 | 게임 거래 상세에서 게임사 콜백 로그로 — 이름 옆의 버튼(거래 ID + UTC 이틀) | done (2026-12-17) |
-| 0069 | R7의 남은 화면 — 목 화면 22개의 분류(연다 · 정한 뒤 · 다른 일과 함께 · 열지 않는다) · 순서 · 정할 것 여덟 | draft (2026-12-17) |
+| 0069 | R7의 남은 화면 — 목 화면 22개의 분류(연다 · 정한 뒤 · 다른 일과 함께 · 열지 않는다) · 순서 · 정할 것 여덟 | agreed (2026-12-17 — A · B 줄 닫힘) |
 | 0070 | 베팅 한도 조회 API — `GET /admin/bet-limits`(page 방식 · 조건 여섯 · 권한 `CONFIG_READ` · 읽기만) | done (2026-12-17) |
 | 0071 | 베팅 한도 화면 — `/provider/limit`의 백엔드 모드(page 목록 · 조건 여섯 · 권한 `CONFIG_READ` · 목 없음) | done (2026-12-17) |
 | 0072 | 보존 정책 조회 API — `GET /admin/retention-policies`(쪽 없음 · 권한 `CONFIG_READ` · 읽기만) | done (2026-12-17) |
