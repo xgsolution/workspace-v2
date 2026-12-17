@@ -1,6 +1,6 @@
 # 0095 — 에이전트 쪽 관리자 로그인 ② 에이전트 · 회원 조회를 세션의 에이전트로 좁히기 (API)
 
-상태: agreed(2026-12-17 · 사용자 결정 2026-12-17) · 담당: 서버 @minjongi · 앞선 계획서: 0093(로그인 · 기본 거부)
+상태: done(2026-12-17 · 사용자 결정 2026-12-17) · 담당: 서버 @minjongi · 앞선 계획서: 0093(로그인 · 기본 거부)
 
 ## 목적 (두 문장)
 에이전트 쪽 관리자의 세션이 자기 에이전트와 그 모든 하부의 에이전트 · 회원을 읽게 한다. 운영자 세션의 응답은 바뀌지 않는다.
@@ -19,16 +19,23 @@
 6. 쓰기(에이전트 만들기 · 고치기 · 비활성 · 회원 차단)는 열지 않는다 — 에이전트 역할에 그 권한이 없고 표시도 붙이지 않는다.
 
 ## 서버 — xgs-api-v2
-- [ ] `domain/agent/AgentScope` · `AgentRepository`(search · findProfile · findTreeLevel · findAncestors) · `MemberRepository`(search · findProfile) · 두 조회 서비스
-- [ ] `app-admin-api`: 세션 → 범위(`SessionAdmin`) · 컨트롤러 여섯 메서드 · `@AgentScoped` · 스냅샷
-- [ ] 테스트: API(에이전트 세션이 범위를 넘긴다 · 운영자는 전체 · 열린 오퍼레이션 목록) · IT(서브트리 SQL — 목록 · 한 건 · 계층 · 상위 경로 · 회원) · `CLAUDE.md`
-- [ ] 완료 조건: Docker 빌드 + 통합 테스트 · 로컬 실제 DB에서 에이전트 계정으로 자기 · 하부는 보이고 그 밖은 404 · 빈 목록, 운영자는 그대로
+- [x] `domain/agent/AgentScope` · `AgentRepository`(search · findProfile · findTreeLevel · findAncestors) · `MemberRepository`(search · findProfile) · 두 조회 서비스
+- [x] `app-admin-api`: 세션 → 범위(`SessionAdmin`) · 컨트롤러 여섯 메서드 · `@AgentScoped` · 스냅샷
+- [x] 테스트: API(에이전트 세션이 범위를 넘긴다 · 운영자는 전체 · 열린 오퍼레이션 목록) · IT(서브트리 SQL — 목록 · 한 건 · 계층 · 상위 경로 · 회원) · `CLAUDE.md`
+- [x] 완료 조건: Docker 빌드 + 통합 테스트 · 로컬 실제 DB에서 에이전트 계정으로 자기 · 하부는 보이고 그 밖은 404 · 빈 목록, 운영자는 그대로
 
 ## 통합 검증 (상위 폴더)
-- [ ] 워크스페이스 `CLAUDE.md` · 로드맵
+- [x] 워크스페이스 `CLAUDE.md` · 로드맵
 
 ## 하지 않는 것
 거래 · 리포트(③) · 충전 · 월렛(④) · 계정 관리(⑤) · 에이전트 상세의 설정 카드 조회 · 에이전트 세션의 쓰기 · 감사 로그의 "자기 것만".
 
 ## 세션 로그
 - 2026-12-17 워크스페이스 — 계획서 작성.
+- 2026-12-17 서버 — 구현 · 머지(xgs-api-v2 PR #105).
+  - **확인한 것**: Docker `gradle build :persistence:test :domain:test -PintegrationTests=true` 통과(`AgentScopeIT` 5 · `AgentAdminSessionApiTest` 7). 로컬 실 DB(시드): `beta.staff` — 에이전트 2 · 5 · 회원 4 · 5 · 6 · 7 / `alpha.admin` — 에이전트 1 · 3 · 4(비활성 포함) · 회원 1 · 2 · 3 / 계층의 첫 단계는 자기 에이전트 한 마디 · 자기 에이전트의 상위는 null · 하부의 상위 경로는 자기 에이전트에서 시작 · 범위 밖 한 건은 404(10005 · 10001) · 범위 밖 조건은 빈 목록 · 열지 않은 조회(API 연동 · 커미션 요율 · 월렛 · 게임 세션)는 403 · 운영자는 전부 그대로.
+  - **도중에 고친 것**: 첫 빌드에서 `MemberApiTest`의 `verify` 둘이 옛 시그니처를 보고 있어 실패 — 범위 인자를 더했다.
+  - **구현이 고른 것**: 범위 없는 옛 메서드(리포지토리 · 서비스)는 남겨 `ALL`로 넘긴다(도메인 IT · 다른 호출처가 그대로 쓴다) · 상위를 비우는 것은 서비스(`withoutParent`) · 에이전트가 없는 에이전트 세션의 `scope()`는 예외(전체로 열지 않는다) · 재귀는 깊이 10에서 끊는다 · 임시 비밀번호의 에이전트 세션은 열린 조회도 403(`PASSWORD_CHANGE_REQUIRED`).
+  - **확인하지 못한 것**: GitHub Actions · 깊은 계층(수천 하부)에서의 조회 시간(시드는 다섯 에이전트).
+  - **남은 것**: 거래 · 리포트(③) · 충전 · 월렛(④) · 계정 관리(⑤).
+- 2026-12-17 워크스페이스 — 닫음.
