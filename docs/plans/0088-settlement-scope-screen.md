@@ -1,6 +1,6 @@
 # 0088 — 정산서의 실적 범위 화면
 
-상태: agreed(2026-12-17) · 담당: 프론트 @minjongi · 앞선 계획서: 0087(API) · 0086(정산서 화면)
+상태: done(2026-12-17) · 담당: 프론트 @minjongi · 앞선 계획서: 0087(API) · 0086(정산서 화면)
 
 ## 목적 (두 문장)
 정산서를 만들 때 실적 범위(자신만 · 하부 포함)를 고르고, 목록 · 한 건에서 그 정산서가 어느 범위인지 보이게 한다. 범위는 서버 값이고 화면은 하부를 더하지 않는다.
@@ -12,8 +12,12 @@
 4. 새 주소 · 메뉴 · 권한은 없다.
 
 ## 프론트 — admin-frontend-v2
-- [ ] `pnpm api:sync` · `features/settlements`(schema · list-params · search-fields · write-error · mock-db · mock-handlers · 대화상자 · 표 · 한 건) · 다섯 사전 · 테스트 · README · `CLAUDE.md`
-- [ ] 완료 조건: CI 순서 전부 · 실제 백엔드 + 브라우저(하부 포함으로 만들기 → 한 건의 숫자 · 같은 기간의 자신만과 함께 있기 · 조건)
+- [x] `pnpm api:sync` · `features/settlements`(schema · list-params · search-fields · write-error · mock-db · mock-handlers · 대화상자 · 표 · 한 건) · 다섯 사전 · 테스트 · README · `CLAUDE.md`
+- [x] 완료 조건: CI 순서 전부 · 실제 백엔드 + 브라우저(하부 포함으로 만들기 → 한 건의 숫자 · 같은 기간의 자신만과 함께 있기 · 조건)
 
 ## 세션 로그
 - 2026-12-17 워크스페이스 — 계획서 작성.
+- 2026-12-17 admin-frontend-v2 — 구현(PR #136).
+  - **확인한 것**: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` 통과(테스트 2832건). 로컬 백엔드 + 브라우저(`ops1`): 만들기의 라디오(처음 값 "자신만") · 하부 포함으로 만들 때 같은 범위의 겹침 문구 → 하부 에이전트의 하부 포함 정산서 생성 → 한 건의 "실적 범위" 줄과 하부 안내 · 상위의 하부 포함 정산서(1,657.75 — 게임사별 두 줄) · 목록의 범위 열과 조건(`?scope=SUBTREE`). 앱 로그 ERROR 0 · 원장 줄 수 불변. 시험 데이터는 지웠다.
+  - **도중에 고친 것**: 만들기 안내 · 목록 안내 · 겹침 문구를 범위에 맞게 다섯 사전에서 고쳤다. 월렛 목에 `subtreeAgentIds`를 더했다(목의 하부 합산).
+  - **확인하지 못한 것**: GitHub Actions · 목 모드의 브라우저 확인(테스트로만) · 한국어 밖 네 언어의 화면.
