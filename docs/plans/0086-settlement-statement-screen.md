@@ -1,6 +1,6 @@
 # 0086 — 실적 정산서 화면
 
-상태: agreed(2026-12-17) · 담당: 프론트 @minjongi · 앞선 계획서: 0085(API) · 0044(점검 결과 — 목록 + 한 건의 틀) · 0080(쓰기 대화상자의 틀)
+상태: done(2026-12-17) · 담당: 프론트 @minjongi · 앞선 계획서: 0085(API) · 0044(점검 결과 — 목록 + 한 건의 틀) · 0080(쓰기 대화상자의 틀)
 
 ## 목적 (두 문장)
 운영자가 정산서를 만들고(에이전트 · 통화 · 기간) 숫자를 확인한 뒤 확정 · 지급 표시를 하는 화면이다. 숫자는 전부 서버 값이고 화면은 더하지 않는다.
@@ -15,7 +15,13 @@
 7. 링크는 열 수 있는 화면에만 건다(에이전트 상세).
 
 ## 프론트 — admin-frontend-v2
-- [ ] `pnpm api:sync` · `features/settlements`(schema · list-params · api · queries · mock-db · mock-handlers · write-error · components) · 목 라우트 · 페이지 둘 · 메뉴 · `backend-screens` · 다섯 사전 · 테스트 · README · CLAUDE.md
-- [ ] 완료 조건: CI 순서 전부 · 실제 백엔드 + 브라우저(만들기 → 한 건 → 다시 계산 → 확정 → 지급 표시 · 겹침 · 버리기 · `viewer`)
+- [x] `pnpm api:sync` · `features/settlements`(schema · list-params · api · queries · mock-db · mock-handlers · write-error · components) · 목 라우트 · 페이지 둘 · 메뉴 · `backend-screens` · 다섯 사전 · 테스트 · README · CLAUDE.md
+- [x] 완료 조건: CI 순서 전부 · 실제 백엔드 + 브라우저(만들기 → 한 건 → 다시 계산 → 확정 → 지급 표시 · 겹침 · 버리기 · `viewer`)
 
 ## 세션 로그
+- 2026-12-17 워크스페이스 — 계획서 작성(PR #181).
+- 2026-12-17 admin-frontend-v2 — 구현(PR #135 · `features/settlements` · 메뉴 48개).
+  - **확인한 것**: `pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build` 통과(테스트 2830건). 로컬 백엔드 + 브라우저(`ops1`): 메뉴 "정산서" → 만들기(오늘이 든 기간 · 겹치는 기간의 거절 문구) → 한 건(리포트와 같은 숫자 · 타임존 · UTC 구간 · 게임사별 두 줄) → 버킷을 더 넣은 뒤 확정이 거절되고(낡은 초안) → 다시 계산으로 숫자가 바뀌고 → 확정 → 지급 표시(동작이 사라진다), 빈 기간의 초안(전부 0 · 줄 없음) → 버리기, 목록에 두 줄이 서버 값으로. `viewer`: 목록 · 한 건은 열리고 만들기 버튼이 없다. 앱 로그 ERROR 0 · 원장 줄 수 불변. 시험 데이터는 지웠다.
+  - **도중에 고친 것**: 버리기가 지우지 않고 `DISCARDED`로 남는 것(0085)에 맞춰 상태 넷 · 버린 관리자 · 일시를 그린다. 사전의 자리는 `settlementStatements`다(`settlements`는 레거시 화면이 쓰고 있다). 목 라우트 셋을 가드 테스트의 표에 더했다.
+  - **확인하지 못한 것**: GitHub Actions · `viewer`로 초안인 정산서를 연 화면(초안이 남아 있지 않았다 — 권한 없는 한 건에 동작이 없는 것은 컴포넌트 테스트로만) · 목 모드의 브라우저 확인(테스트로만) · 한국어 밖 네 언어의 화면.
+  - **남은 것**: 0085와 같다.
