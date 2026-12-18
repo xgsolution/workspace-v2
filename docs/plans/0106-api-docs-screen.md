@@ -1,6 +1,6 @@
 # 0106 — API 문서 화면 (`/api-docs`의 백엔드 모드)
 
-상태: agreed(2026-12-18 · 사용자 결정 2026-12-18) · 담당: 프론트 @minjongi · 앞선 계획서: 0105(에이전트 API의 CORS) · 0094(에이전트 세션의 화면 열기)
+상태: done(2026-12-18 · 사용자 결정 2026-12-18) · 담당: 프론트 @minjongi · 앞선 계획서: 0105(에이전트 API의 CORS) · 0094(에이전트 세션의 화면 열기)
 
 ## 목적 (두 문장)
 관리자 사이트의 "API 목록" 화면이 백엔드 모드에서 **실제 에이전트 API의 스웨거 스냅샷**을 보여 주고, 공개 주소가 설정돼 있으면 그 주소로 시험 호출을 한다.
@@ -19,12 +19,19 @@
 6. 화면은 에이전트의 키를 미리 채우지 않는다(에이전트 세션에서도 — 키 보기는 운영자의 `AGENT_API_KEY` 권한이다).
 
 ## 프론트 — admin-frontend-v2
-- [ ] `scripts/api-types.mjs`(사본 하나 더 · `source.json`) · `openapi/agent-api.json` · 라우트 · 페이지(모드로 가르기) · 뷰어(문서 주소 · 시험 호출 여부) · `config/backend-screens.ts` · `.env.example` · 사전 다섯
-- [ ] 테스트 · README · `CLAUDE.md`
-- [ ] 완료 조건: CI 순서 전부 · 실제 백엔드 + 브라우저(운영자 · 에이전트 관리자: 문서가 뜬다 / 공개 주소 없음: 읽기 전용 / 있음: 시험 호출이 에이전트 API에 닿아 응답이 보인다)
+- [x] `scripts/api-types.mjs`(사본 하나 더 · `source.json`) · `openapi/agent-api.json` · 라우트 · 페이지(모드로 가르기) · 뷰어(문서 주소 · 시험 호출 여부) · `config/backend-screens.ts` · `.env.example` · 사전 다섯
+- [x] 테스트 · README · `CLAUDE.md`
+- [x] 완료 조건: CI 순서 전부 · 실제 백엔드 + 브라우저(운영자 · 에이전트 관리자: 문서가 뜬다 / 공개 주소 없음: 읽기 전용 / 있음: 시험 호출이 에이전트 API에 닿아 응답이 보인다)
 
 ## 하지 않는 것
 문서의 번역 · 관리자 API 문서 · 콜백 시험 도구 · 서명 계산기 · 에이전트 키 자동 입력.
 
 ## 세션 로그
 - 2026-12-18 워크스페이스 — 계획서 작성.
+- 2026-12-18 프론트 — 구현 · 머지(admin-frontend-v2 PR #147).
+  - **확인한 것**: CI 순서의 항목 전부(`format:check` · `typecheck` · `lint` · `test` 398 파일 2,970건 · `build`). 실제 백엔드(관리자 8082 · 에이전트 8081 + `XS_AGENT_CORS_ORIGINS=http://localhost:3100`) + 브라우저: 공개 주소 없음 — 운영자에게 읽기 전용 안내 · `servers` 없음 · 오퍼레이션을 펼쳐도 Try it out 없음 / 공개 주소 있음 — `alpha.admin`의 메뉴에 "API" · 시험 호출 안내 · 서버 선택이 그 주소 하나 · Authorize에 시드의 키 → `GET /api/v1/agent`가 200(`agentId` 1)으로 돌아온다 · `localStorage`에 키가 남지 않는다. 개발 서버와 `next start`(빌드) 둘 다.
+  - **도중에 고친 것**: ① **Turbopack이 OpenAPI 3.1 문서를 망가뜨린다** — Swagger UI가 쓰는 `@swagger-api/apidom-ns-openapi-3-1`의 등록 모듈(`refractor/registration.mjs`)을 빼 버려 오퍼레이션을 펼치면 "OpenApi3_1Element.refract is not a function"으로 멈췄다(vercel/next.js#86507 · 개발 · 빌드 모두 · 레거시 목 문서는 3.0이라 드러나지 않았다). `next.config.js`가 그 파일을 별칭으로 잇고 Swagger UI 컴포넌트가 먼저 import한다(테스트는 빈 모듈). Turbopack 실험 옵션(부수 효과 추론 · 안 쓰는 import · export 지우기)을 끄는 것으로는 풀리지 않았고, 패키지의 미리 묶인 번들은 React를 따로 실어 그려지지 않았다. ② Swagger UI가 `X-Timestamp` 칸을 문서의 예시값으로 채워 보내 401 + 10002가 났다 — 서명하지 않으면 비우고 보내라는 말을 안내(다섯 사전)에 더했다(문서 · 백엔드는 그대로). ③ 안내 상자의 색(정보 · 경고)을 정했다. ④ `readme.test.ts`가 괄호가 든 경로(`(dashboard)`)의 테스트 파일을 세지 못해 정규식을 넓혔다 · 에이전트 세션 메뉴 테스트 둘의 기댓값에 "API"를 더했다.
+  - **구현이 고른 것**: 라우트는 `app/[lang]/(dashboard)/api-docs/spec/route.ts`(목 모드 404 · 세션 없음 401 · `Cache-Control: no-store`). 읽기 전용은 `supportedSubmitMethods: []`. 공개 주소는 경로까지 받고 끝의 `/`만 뗀다(사용자 정보 · 쿼리 · 조각은 없는 것).
+  - **확인하지 못한 것**: 쓰기 오퍼레이션의 시험 호출(실제로 일어난다 — 누르지 않았다) · 서명이 필수인 에이전트 · 허용 IP 밖에서의 호출. 다섯 언어의 문구는 한국어만 화면에서 보았다.
+  - **남은 것**: Next가 #86507을 고치면 별칭 · 스텁 · 선언을 지운다(프론트 `CLAUDE.md`).
+- 2026-12-18 워크스페이스 — 닫음.
