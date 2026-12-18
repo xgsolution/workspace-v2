@@ -20,7 +20,7 @@
 | 8 | `/config/monthly` · `/config/daily` | 월 · 일 정산 | `settlement_statement`(0) | 없음 | **C — 정산과 함께** |
 | 9 | `/agent/account` | 에이전트 쪽 로그인 계정 | `agent_admin_user`(0) | 로그인 · 계정 관리 | **끝(0093–0102 — 에이전트 쪽 관리자 로그인 ①–⑤ · 화면은 `/agent/account`의 백엔드 모드)** |
 | 10 | `/bulletin/notice` · `/bulletin/popup` | 공지 · 팝업 | 없음 | 없음(읽을 사람 = 에이전트 로그인) | **끝(0103 API · 0104 화면 — 사용자 결정 2026-12-18: 공지 + 팝업 함께 · 에이전트도 하부에 공지 · HTML 본문 · 이미지 없음 · 팝업은 관리자 사이트의 단순 대화상자 · 2026-12-18 닫음)** |
-| 11 | `/api-docs` | 에이전트에게 보이는 API 문서 | `openapi/agent-api.json` | — | **C — 에이전트 로그인과 함께** |
+| 11 | `/api-docs` | 에이전트에게 보이는 API 문서 | `openapi/agent-api.json` | — | **진행 중(0105 에이전트 API의 CORS · 0106 화면 — 사용자 결정 2026-12-18: 시험 호출도 연다 · 운영자 + 에이전트 · 문서 원본은 프론트의 사본)** |
 | 12 | `/config/register-provider` | 게임사 등록 · 연동 정보 · 계정 풀 | `provider_integration`(0) · `provider_account`(0) | 없음(기준 어댑터는 설정으로 켠다) | **C — 실제 어댑터(C2)와 함께** |
 | 13 | `/config/games` | 게임 등록 | `game` | 전부 | **C — 실제 어댑터(C2)와 함께** |
 | 14 | `/campaign/list` | 캠페인(프리 라운드) | `campaign`(0) · `_game` · `_registration` | 없음 | **C — 실제 어댑터(C2)와 함께** |
