@@ -1,6 +1,6 @@
 # 0119 — 보너스 받기
 
-상태: 진행 중(2026-12-21 · 사용자 결정 2026-12-21) · 담당: 서버 @minjongi · 로드맵 R5 · 마스터플랜: §04(콜백) · §08(GGR) · ERD: §05(원장 — `BONUS`) · §06(`game_transaction.type = BONUS` · `agent_callback.kind = BONUS`) · 레거시: `docs/reference/api-analysis.md` "SEAMLESS — BONUS" · 앞선 계획서: 0023(심리스 거래) · 0024(트랜스퍼 거래) · 0109(재정산 — 같은 틀) · 0038 · 0042(집계 · 집계 대조)
+상태: done (2026-12-21 · 사용자 결정 2026-12-21) · 담당: 서버 @minjongi · 로드맵 R5 · 마스터플랜: §04(콜백) · §08(GGR) · ERD: §05(원장 — `BONUS`) · §06(`game_transaction.type = BONUS` · `agent_callback.kind = BONUS`) · 레거시: `docs/reference/api-analysis.md` "SEAMLESS — BONUS" · 앞선 계획서: 0023(심리스 거래) · 0024(트랜스퍼 거래) · 0109(재정산 — 같은 틀) · 0038 · 0042(집계 · 집계 대조)
 
 ## 목적 (두 문장)
 게임사가 라운드와 무관하게 회원에게 주는 돈(보너스 — 프리 스핀 상금 · 잭팟 · 프로모션 지급)을 받아 게임 거래 · 원장에 적고, 심리스 에이전트에게는 `bonus` 콜백을 보낸다.
@@ -24,23 +24,25 @@
 15. 캠페인(`campaign_registration_id` · `is_campaign_round`)에는 잇지 않는다 — 캠페인 도메인이 없다.
 
 ## 서버 — xgs-api-v2
-- [ ] 마이그레이션 `V0058__bonus.sql` — 점검 값 이름의 CHECK(인덱스 없음)
-- [ ] `domain/callback`: `GameBonus` · `GameTxnWriter.applyBonus` · `transferBonus` · `GameTxnService.bonus` · `AgentCallbackBodies.bonus` · 라운드가 없는 거래의 `round_id`는 NULL
-- [ ] `app-callback`: `CallbackType.BONUS` · 기준 어댑터 `bonus` · 진입점의 갈래
-- [ ] 집계 대조 점검: `BONUS_AMOUNT`
-- [ ] 관리자 API: 열거 둘 · 스냅샷
-- [ ] 테스트: 본문 · 어댑터 · 진입점 · 통합(심리스 · 트랜스퍼 · 중복 · 끝난 세션 · 금액 0 · 에이전트가 답하지 않음) · 집계 · 집계 대조
-- [ ] 문서: 백엔드 `CLAUDE.md`
-- [ ] 완료 조건: Docker 빌드(통합 테스트 포함)
+- [x] 마이그레이션 `V0058__bonus.sql` — 점검 값 이름의 CHECK(인덱스 없음)
+- [x] `domain/callback`: `GameBonus` · `GameTxnWriter.applyBonus` · `transferBonus` · `GameTxnService.bonus` · `AgentCallbackBodies.bonus` · 라운드가 없는 거래의 `round_id`는 NULL
+- [x] `app-callback`: `CallbackType.BONUS` · 기준 어댑터 `bonus` · 진입점의 갈래
+- [x] 집계 대조 점검: `BONUS_AMOUNT`
+- [x] 관리자 API: 열거 둘 · 스냅샷
+- [x] 테스트: 본문 · 어댑터 · 진입점 · 통합(심리스 · 트랜스퍼 · 중복 · 끝난 세션 · 금액 0 · 에이전트가 답하지 않음) · 집계 · 집계 대조
+- [x] 문서: 백엔드 `CLAUDE.md`
+- [x] 완료 조건: Docker 빌드(통합 테스트 포함)
 
 ## 프론트 — admin-frontend-v2
 계획서 0120.
 
 ## 통합 검증 (상위 폴더)
-- [ ] 워크스페이스 `CLAUDE.md` · 로드맵 R5 · README
+- [x] 워크스페이스 `CLAUDE.md` · 로드맵 R5 · README
 
 ## 하지 않는 것
 캠페인 연결 · 스포츠의 Combo Bonus(BTi 흐름) · 보너스의 취소 · 재정산(원 거래 찾기는 `BET` · `WIN`만 본다) · 보너스의 한도 · 운영자가 주는 보너스 · 실제 게임사 어댑터(C2) · 레거시 형식(`amount` number)으로 보내는 에이전트별 스위치.
 
 ## 세션 로그
+- 2026-12-21 xgs-api-v2 #125(main `41093d8`) — 구현. Docker `build -PintegrationTests=true` 1,340건 · 실패 0. 첫 실행은 내가 쓴 테스트 둘의 실수로 4건 실패(원문 로그의 토큰은 `***`로 가려진다 · 집계 대조 IT에서 앞 단계가 고친 버킷을 되돌리기 전에 견줬다) — 테스트를 고쳐 통과. 코드의 판정은 바뀌지 않았다. **하지 않은 것**: 실제 앱(콜백 앱 + 기준 어댑터)에서 띄워 보기.
+- 2026-12-21 워크스페이스 — `CLAUDE.md` · 로드맵 · README 기록.
 - 2026-12-21 워크스페이스 — 계획서 작성. 사용자 결정(2026-12-21): 회원과 월렛은 게임 세션으로 찾는다 · 에이전트 `bonus` 본문의 `amount`는 글자열.
