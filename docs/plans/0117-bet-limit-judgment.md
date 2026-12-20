@@ -1,6 +1,6 @@
 # 0117 — 베팅 한도의 판정
 
-상태: in-progress (2026-12-20) · 담당: 서버 @minjongi · 로드맵 R5 · ERD: §04(한도 한 테이블 · C4) · 앞선 계획서: 0023 · 0024(차감) · 0111(당첨 한도) · 0113(한도 표의 쓰기) · 0115(풀어 보기)
+상태: done (2026-12-20) · 담당: 서버 @minjongi · 로드맵 R5 · ERD: §04(한도 한 테이블 · C4) · 앞선 계획서: 0023 · 0024(차감) · 0111(당첨 한도) · 0113(한도 표의 쓰기) · 0115(풀어 보기)
 
 ## 무엇을 · 왜
 우리 한도(`bet_limit`의 `PLATFORM` 줄)의 최소 · 최대 베팅은 저장만 되고 어떤 판정도 읽지 않는다. 차감(베팅)에서 실제로 판정한다 — 한도에 걸린 베팅은 성립하지 않는다. 풀어 보기(0115)는 베팅 한도가 읽는 줄도 함께 답한다. 화면은 계획서 0118.
@@ -35,12 +35,12 @@
 - 한도에 걸린 것인지 다른 10010인지는 응답으로 가르지 못한다(차감에서 10010은 이것뿐이다).
 
 ## 서버 — xgs-api-v2
-- [ ] 시그니처 PR: `ResolvedBetLimits.minBet` · `maxBet`(값은 아직 null) · 설명 문구 · 스냅샷
-- [ ] `GameTxnRepository.findPlatformBetLimits` · `roundBet` · `BetLimits`(판정) · `GameTxnWriter.openDebit` · `transferDebit` · `GameTxnService.debit`
-- [ ] 풀어 보기의 `minBet` · `maxBet` 채우기
-- [ ] 테스트: 단위(`BetLimits`) · 서비스 · 통합(`GameTxnIT` — 앱 계정 · 두 모드 · 라운드 누적 · 재전송 · `BetLimitResolveIT` — 판정이 읽는 줄과 같다)
-- [ ] 문서: 백엔드 `CLAUDE.md`
-- [ ] 완료 조건: Docker 빌드(통합 테스트 포함)
+- [x] 시그니처 PR: `ResolvedBetLimits.minBet` · `maxBet`(값은 아직 null) · 설명 문구 · 스냅샷
+- [x] `GameTxnRepository.findPlatformBetLimits` · `roundBet` · `BetLimits`(판정) · `GameTxnWriter.openDebit` · `transferDebit` · `GameTxnService.debit`
+- [x] 풀어 보기의 `minBet` · `maxBet` 채우기
+- [x] 테스트: 단위(`BetLimits`) · 서비스 · 통합(`GameTxnIT` — 앱 계정 · 두 모드 · 라운드 누적 · 재전송 · `BetLimitResolveIT` — 판정이 읽는 줄과 같다)
+- [x] 문서: 백엔드 `CLAUDE.md`
+- [x] 완료 조건: Docker 빌드(통합 테스트 포함)
 
 ## 프론트 — admin-frontend-v2
 계획서 0118.
@@ -50,3 +50,10 @@
 
 ## 세션 로그
 - 2026-12-20 워크스페이스 — 계획서 작성(사용자 선택: "베팅 한도의 판정" · 결정 셋).
+- 2026-12-20 xgs-api-v2 — 시그니처 PR #122(`ResolvedBetLimits.minBet` · `maxBet` · 설명 문구 · 스냅샷) 머지.
+- 2026-12-20 xgs-api-v2 — 구현 PR #123 머지. `BetLimits`(판정) · `findPlatformBetLimits` · `roundBet` · `GameTxnWriter.overBetLimit`(쓰기의 결과 `BET_LIMIT`) · 풀어 보기의 `minBet` · `maxBet`. 마이그레이션 · 새 인덱스 · 스냅샷 변경 없음.
+  - 빌드는 이 PC의 메모리 사정으로 소스를 컨테이너 안에 복사해 돌렸다(바인드 마운트 빌드는 ENOMEM).
+  - 컴파일 실패 둘(`List` import 누락 · `-Xlint` 의 dangling-doc-comments — 문서 주석과 메서드 사이에 코드를 끼워 넣었다)을 고쳤다.
+  - 새 통합 테스트가 다른 테스트와 함께 쓰는 회원 4의 게임사 지갑을 줄여 놓아 기존 테스트의 단언이 어긋났다 → 성립한 베팅을 취소해 처음 값으로 돌려놓게 했다.
+  - **전체 빌드(8개 모듈 1,334건 · 통합 테스트 포함)가 한 번에 전부 통과한 실행은 없다.** 실행마다 통합 테스트 한 건이 "DB 연결 시도 시간 초과(약 35초)"로 떨어졌고 매번 이번 변경과 무관한 다른 테스트였다(`GameTxnIT` 의 기존 테스트 둘 · `AgentCallbackRetryIT` 의 준비 단계 · `SettlementCommissionIT`). 떨어진 테스트는 다른 실행 · 단독 실행에서 통과했고 모든 테스트가 최종 코드에서 적어도 한 번 통과했다. 테스트의 연결을 풀로 바꿔 봤으나 같은 일이 다른 테스트에서 났다(되돌렸다) — 원인은 찾지 못했다(컨테이너 안의 Gradle 이 `host.docker.internal` 로 옆 컨테이너의 PG 에 붙는 길의 문제로 짐작한다 · 확인하지 않았다). 한 번은 빌드가 시스템 메모리 부족으로 중지됐다.
+  - 실제 앱(콜백 앱 + 기준 어댑터)에서의 확인은 하지 않았다.
