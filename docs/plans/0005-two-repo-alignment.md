@@ -34,7 +34,7 @@
 - [x] `xgs-api-v2/contract-server/` 폴더 삭제 — 레포에는 올리지 않았고(첫 커밋에서 제외), 작업 PC에 남아 있던 폴더도 지웠다(2026-12-08).
 - [ ] `.github/CODEOWNERS`: `/openapi/` 리뷰어에 프론트 담당. 에이전트 API 파괴적 변경 검사(oasdiff 등) CI 단계.
 - [x] `app-admin-api/security`: 세션 로그인(`SecurityConfig` · `SessionAdmin` · `PermissionInterceptor`) — Spring Session Redis · 쿠키 `XS_SESSION` · CSRF 꺼짐(쿠키가 브라우저에 가지 않으므로) · 401/403 JSON.
-- [ ] 로그인 실패 횟수 제한 · 고정 IP 대역 제한(`admin_ip_allowlist`) · 계정 잠금 — 아직 없다. 운영 전 필수.
+- [x] 로그인 실패 횟수 제한 · 계정 잠금(계획서 0037) · 고정 IP 대역 제한(`admin_ip_allowlist` — 계획서 0121 · 0122 · 2026-12-21).
 - [x] 첫 엔드포인트(구현 포함): `POST /admin/auth/login` · `POST /admin/auth/logout` · `GET /admin/auth/me` · `GET /admin/agents`(page 방식 · `AGENT_READ`) · 공통 DTO `PageResponse<T>` / `CursorResponse<T>` / `ErrorResponse`.
 - [x] **첫 시그니처 PR — 에이전트 상세(2026-12-09 머지, xgs-api-v2 PR #2).** `GET /admin/agents/{agentId}`(`getAgent` · `AGENT_READ`) + DTO `AgentDetail`(목록의 행 + 정지 사유·시각 · 상위 에이전트 이름 · 월렛 마스터 이름 · 직속 하부 수 · 수정 시각). 본문은 501이다. 501을 내는 공통 수단 `NotImplementedException`(`web-common/error`, 501 + `10000`)을 함께 넣었다. 스냅샷 오퍼레이션 4 → 5.
 - [x] 에이전트 상세 **구현(2026-12-09 머지, xgs-api-v2 PR #3).** `AgentRepository.findProfile`(쿼리 한 번 — 상위 이름 · 월렛 마스터 이름 · 직속 하부 수, 새 인덱스 없음) → 서비스가 `Optional`로 돌려줌 → 컨트롤러가 DTO로 변환. 없는 에이전트는 `NotFoundException`(`common/error`)으로 404 + `10005`. 정지 사유·시각은 상태가 `SUSPENDED`일 때만 싣는다(해제 뒤 테이블에 남은 값은 내보내지 않는다). 스냅샷은 바뀌지 않았다.
