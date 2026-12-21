@@ -22,7 +22,7 @@
 - [x] 테스트: `AgentCatalogServiceTest` +1 · `AgentCatalogIT` +2(한 건의 `enabled`가 목록의 줄과 같다 — 두 에이전트 · 일곱 게임) · `CatalogApiTest` +2
 - [x] `CLAUDE.md` · README · 스냅샷
 
-## 프론트 — admin-frontend-v2 (PR #168)
+## 프론트 — admin-frontend-v2 (PR #169)
 - [x] `pnpm api:sync` — 에이전트 API 스냅샷의 사본만 바뀐다(API 문서 화면 `/api-docs`가 그 사본을 그린다 · 코드 변경 없음)
 
 ## 완료 조건
@@ -36,6 +36,6 @@
 - 여러 게임 ID를 한 번에 묻는 길은 없다.
 
 ## 세션 로그
-- 2026-12-22 백엔드 PR #142 · 프론트 PR #168(스냅샷 사본만). `gradle updateOpenApi build -PintegrationTests=true` 통과(로컬 Docker — 1,485건 · 실패 0). 프론트 `format:check` · `typecheck` · `lint` · `test`(421 파일 · 3,149건).
+- 2026-12-22 백엔드 PR #142 · 프론트 PR #169(스냅샷 사본만). `gradle updateOpenApi build -PintegrationTests=true` 통과(로컬 Docker — 1,485건 · 실패 0). 프론트 `format:check` · `typecheck` · `lint` · `test`(421 파일 · 3,149건).
 - 2026-12-22 실제 앱(에이전트 API jar · 로컬 PG · 개발 시드 · 에이전트 1의 키): 켜진 게임 → `enabled true` + 통화 셋 / 꺼진 게임 · 점검 중인 게임사의 게임(`providerStatus MAINTENANCE` + 예정 종료) · 할당되지 않은 게임사의 게임 → 200 + `enabled false` / 없는 ID · 대소문자가 다른 ID → 403 + 10008 / 틀린 모양 · 없는 `gameId` → 400 + 10013 / 키 없음 → 401 + 10002. 일곱 게임의 `enabled`가 같은 키의 게임 목록과 같았다.
 - 보지 않은 것: 다른 에이전트의 키(로컬에서 허용 IP에 걸린다 — 통합 테스트로만) · 공개되지 않은 게임사의 게임(시드에 없다 — 통합 테스트로만) · API 문서 화면에 새 오퍼레이션이 그려지는지(브라우저로 열지 않았다) · **레거시 매뉴얼 원문과의 대조**(원문이 레포에 없다).
