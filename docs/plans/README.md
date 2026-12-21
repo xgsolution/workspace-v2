@@ -138,4 +138,5 @@
 | 0127 | 에이전트별 노출 기록 화면(`/agent/wallet/exposure/agents`) — 하루 표 · 추이 대화상자 · 목까지 · 급증 알림의 문구 | done (2026-12-21) |
 | 0128 | 에이전트 API의 거래 이력 조회 — 레거시 `GET /api/v1/transactions`(자기 회원의 성립한 게임 거래 · 거래 시각 기준 1시간까지 · page / perPage · 금액은 number) | done (2026-12-21) |
 | 0129 | 에이전트 API의 카탈로그 조회 — 게임사 목록 `/api/v1/game/providers` · 게임 목록 `/api/v1/games` · 베팅라인 `/api/v1/game/limits`(전부 싣고 실행 가능은 `enabled`) | done (2026-12-21) |
+| 0130 | 관리자의 게임 세션 강제 종료 — `POST /admin/game-sessions/{sessionId}/terminate`(살아 있는 세션 하나 · 권한 `SESSION_TERMINATE` · 사유 필수) + `/transaction/session`의 "종료" | done (2026-12-21) |
 | 0110 | 재정산을 화면에 적기 — 게임 거래 · 라운드 상세의 "재정산 · 환불 / 회수" · 상세의 재정산 종류와 원장 줄 종류 · 점검의 새 값 이름(사전 다섯 언어) | done (2026-12-19) |
