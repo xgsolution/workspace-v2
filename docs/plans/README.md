@@ -141,4 +141,5 @@
 | 0130 | 관리자의 게임 세션 강제 종료 — `POST /admin/game-sessions/{sessionId}/terminate`(살아 있는 세션 하나 · 권한 `SESSION_TERMINATE` · 사유 필수) + `/transaction/session`의 "종료" | done (2026-12-21) |
 | 0131 | 에이전트 서브트리 일괄 비활성 · 해제 — `POST /admin/agents/{agentId}/suspend-subtree` · `/activate-subtree`(그 에이전트 + 모든 하부 · 해제는 함께 건 것만 · 권한 `AGENT_SUSPEND`) + 에이전트 상세 대화상자의 "하부 에이전트도 함께" | done (2026-12-21) |
 | 0132 | 에이전트 API의 미종결 라운드 조회 — `GET /api/v1/getIncompleteRounds`(레거시의 주소 · 한 회원 · 게임사 · 통화의 아직 끝나지 않은 라운드 · 게임사를 부르지 않고 우리 기록에서 · 금액은 number) | done (2026-12-21) |
+| 0133 | 회원의 게임 세션 일괄 종료 — `POST /admin/members/{memberId}/terminate-sessions`(그 회원의 살아 있는 세션 전부 · 권한 `SESSION_TERMINATE` · 없으면 422 · 회원을 막지 않는다) · 회원 상세의 "세션 종료" 버튼 | done (2026-12-21) |
 | 0110 | 재정산을 화면에 적기 — 게임 거래 · 라운드 상세의 "재정산 · 환불 / 회수" · 상세의 재정산 종류와 원장 줄 종류 · 점검의 새 값 이름(사전 다섯 언어) | done (2026-12-19) |
