@@ -1,0 +1,48 @@
+# 0147 — 1차 게임사 3사: Evolution · Pragmatic Play · BTi
+
+상태: draft (2026-12-22 — 게임사는 정해졌다 · 연동 문서를 기다린다) · 담당: 백엔드 · 프론트 @minjongi · 로드맵 R5(G3 · G4) · 마스터플랜 §14 C2 · 앞선 계획서: 0021(콜백 파이프라인 · 기준 어댑터) · 0022(실행 URL · 기준 실행기)
+
+## 무엇을 · 왜
+게임 거래의 흐름(세션 인증 · 잔액 · 차감 · 지급 · 취소 · 라운드 종료 · 재정산 · 보너스)은 다 지어졌지만 **실제 게임사 어댑터가 0개**다 — 지금까지의 확인은 전부 시험용 기준 어댑터(`ReferenceAdapter`)로 했다. 1차 게임사 3사를 정하고 어댑터 · 실행기를 짓는다.
+
+## 사용자 결정 (2026-12-22)
+- **1차 게임사는 Evolution · Pragmatic Play · BTi다**(C2 해소 — 라이브 · 슬롯/라이브 · 스포츠).
+- **연동 문서는 사용자가 파일로 준다.** 받기 전에는 게임사의 요청 · 응답 형식을 짓지 않는다(지어내지 않는다).
+
+## 지금 있는 것 (문서 없이 확인한 것)
+- 어댑터 계약 `app-callback/…/adapter/ProviderAdapter` — `providerCode` · `capabilities` · `normalize`(게임사 인증 + 원문 → `NormalizedCallback`) · `render`(판정 → 게임사 응답) · `renderRejection`. 판정은 어댑터가 하지 않는다.
+- 정규화 종류 여덟(`CallbackType`): `AUTHENTICATE` · `BALANCE` · `DEBIT` · `CREDIT` · `CANCEL` · `END_ROUND` · `RESETTLE` · `BONUS`.
+- 능력 축(`ProviderCapabilities` ↔ `provider.cap_*`): `incompleteRounds` · `endRound` · `creditOnLoss` · `multiBetline` · `rawData` · `mergeCreditInDebit` · `refId` · `callbackRetry` · `campaign` · `currencyBoundPlayer` · `sportsReserveFlow` · `detailFormat`.
+- 실행기는 에이전트 API 쪽(`app-agent-api/…/launch` — 지금 `ReferenceLauncher`뿐 · 실행기가 없는 게임사는 10009).
+- 레거시 분석(`docs/reference/api-analysis.md`)이 아는 것: 재전송 규칙(Evolution — debit 재전송 없음 · credit 1 · 5 · 10분 / Pragmatic Live — debit 5초 뒤 1회 · credit 24시간 / Pragmatic Slot — debit 5초 뒤 1회 · credit 15분마다 24시간) · BTi Seamless API for NBS 4.4.3의 분석 요약(예약 → 베팅 저장의 스포츠 흐름).
+
+## 문서에서 읽어야 할 것 (게임사마다)
+1. **인증** — 게임사가 우리를 부를 때의 키 · 서명 · IP, 우리가 게임사를 부를 때의 것.
+2. **오퍼레이션 ↔ `CallbackType`** — 주소 · 메서드 · 본문 형식(JSON · XML · 폼) · 세션 토큰의 자리.
+3. **금액 표현** — 단위(wire scale) · 통화 · 소수 자리.
+4. **거래 · 라운드 ID** — 중복 제거의 키 · 취소가 가리키는 것(`refId`) · 당첨을 실은 차감이 있는지.
+5. **오류 코드 매핑** — 우리 판정 코드(10002 · 10014 …) → 게임사 코드.
+6. **재전송 규칙** — 중복 제거 키의 보존(지금 7일)과 맞는지.
+7. **실행 URL** — 만드는 방식(서버 호출 · 서명한 주소) · 파라미터 · 모바일/웹 · 언어.
+8. **능력 축의 값** — 위 열둘.
+9. **지금 없는 것이 필요한지** — 게임 목록 동기화 · 게임사 세션 종료 호출 · 거래 상세(게임사 프록시) · BTi의 예약 흐름(`sportsReserveFlow` — 지금 판정 쪽에 없다).
+
+## 예상 순서 (문서를 본 뒤 고친다)
+1. **Pragmatic Play** — 가장 표준적인 심리스 형식일 것으로 보고 첫 어댑터로(어댑터 키트가 실제 게임사에 맞는지 여기서 잰다).
+2. **Evolution** — 둘째. debit 재전송이 없다는 규칙과 우리 차감 흐름이 맞는지.
+3. **BTi** — 마지막. 스포츠의 예약 → 베팅 저장 → 정산 흐름은 판정(`domain/callback`)에 새 종류가 필요할 수 있어 범위가 가장 크다 — 자기 계획서로 나눈다.
+게임사 하나마다: 시그니처(능력 선언 · 시드 · 게임사 등록) → 어댑터 + 실행기 → 게임사가 준 예시 원문으로 테스트 → 로컬 흐름 확인.
+
+## 정해야 할 것 (문서를 본 뒤 묻는다)
+- 게임사 코드(`provider_code`)의 이름 · Pragmatic의 라이브와 슬롯을 한 게임사로 둘지.
+- 게임사의 비밀 값(키 · 서명 키)을 어디에 둘지(환경 변수 · DB에 암호화).
+- 게임 목록을 어떻게 넣을지(게임사 API 동기화 · 파일 · 마이그레이션).
+- 게임사의 시험 환경(스테이징)과 그 접속 정보.
+
+## 완료 조건
+- [ ] 세 게임사의 연동 문서를 받아 위 아홉 가지를 표로 정리(능력 매트릭스 실측)
+- [ ] 게임사마다 어댑터 · 실행기 · 예시 원문 테스트
+- [ ] 게임사의 시험 환경에서 한 라운드(실행 → 베팅 → 지급)를 실제로 돈다(G3 · G4)
+
+## 진행 기록
+- 2026-12-22 워크스페이스 — 사용자 결정(게임사 3사)을 받아 계획서 작성(draft). 문서를 받으면 "문서에서 읽어야 할 것"부터 채운다.
