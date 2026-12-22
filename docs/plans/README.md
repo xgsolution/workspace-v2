@@ -169,4 +169,5 @@
 | 0158 | BTi 어댑터 ⑤ — 본문의 XML을 읽는다 · 베팅 상세 저장(`sports_bet` · `sports_bet_selection` · `sports_settlement_change` · 구매의 최신 상태) · 결과의 정정으로 더 준 금액은 재정산 환불(`creditr-<req_id>` — 사용자 결정 2026-12-23) · 마이그레이션 없음 · 상세의 조회는 다음 | done | [0158](0158-bti-bet-detail.md) |
 | 0159 | 스포츠의 당첨 한도 — 세션 없는 지급에 한도를 건다(세션 값 + 한도 표 · 예약 단위 누적 · 재정산에는 걸지 않는다 — 사용자 결정 2026-12-23) · 마이그레이션 없음 | done | [0159](0159-sports-win-cap.md) |
 | 0160 | 고아 예약 — 알림(`SPORTS_RESERVE_ORPHAN` · 60분) · 조회(`GET /admin/sports-reservations`) · 관리자의 처리(`POST …/resolve` — 취소 / 마감 · 게임사 확인은 운영자의 수동 단계 — 사용자 결정 2026-12-23) · 화면 `/transaction/sports-reservation` · V0073 | done | [0160](0160-sports-orphan-reservations.md) |
+| 0161 | 스포츠 베팅 상세의 에이전트 API — `GET /api/v1/transactions/detail`(레거시의 주소 · 한 예약의 베팅 · 줄 · 정산의 변경 · `roundId` 또는 `transactionId` · 금액은 JSON number · V0074 인덱스 — 형식은 묻지 않고 가장 좁게 정했다 2026-12-23) | [0160](0160-sports-orphan-reservations.md) |
 | 0110 | 재정산을 화면에 적기 — 게임 거래 · 라운드 상세의 "재정산 · 환불 / 회수" · 상세의 재정산 종류와 원장 줄 종류 · 점검의 새 값 이름(사전 다섯 언어) | done (2026-12-19) |
