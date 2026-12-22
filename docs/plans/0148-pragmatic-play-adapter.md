@@ -66,7 +66,7 @@
 5. Pragmatic Play에 요청할 것: **모든 메서드에 `token`** · **`refund`에 `roundId`** · `endRound`를 보내는지 · 콜백 주소 둘(`…/callback/l-pps/` · `…/callback/r-pps/`) 등록.
 6. 능력 축의 `creditOnLoss`(낙첨에도 `result`가 오는가) · `incompleteRounds`는 모르는 채 `false`로 뒀다 — 실제 호출로 확인한다.
 
-> 1 · 2는 계획서 0149가 했다(2026-12-22). 3 가운데 `promoWin`과 `result`의 프로모션 당첨은 계획서 0150이 했다(`adjustment`는 남았다). 5의 토큰 설정은 사용자가 Pragmatic Play에 요청하기로 했다.
+> 1 · 2는 계획서 0149가 했다(2026-12-22). 3 가운데 `promoWin`과 `result`의 프로모션 당첨은 계획서 0150이, `adjustment`는 계획서 0151이 했다. 5의 토큰 설정은 사용자가 Pragmatic Play에 요청하기로 했다.
 
 ## 세션 로그
 - 2026-12-22 workspace — 매뉴얼의 III 장 · 3.1.2를 읽었다(쪽 이미지뿐인 PDF라 쪽을 그림으로 떠서 옮겨 적었다 — 옮겨 적은 글은 저장소에 두지 않았다).
