@@ -4,3 +4,7 @@
 .DS_Store
 .idea/
 .claude/settings.local.json
+
+# 게임사 연동 매뉴얼(기밀 문서 · 큰 파일) — 코드 디렉토리 안의 것은 올리지 않는다. 그 안의 README.md만 올린다
+/docs/provider-manual/*/*
+!/docs/provider-manual/*/README.md
