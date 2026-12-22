@@ -37,7 +37,7 @@
 | MT Live | `L_MTLs` | `l-mtls` | 10037 |  |
 | Oriental Live | `L_OGs` | `l-ogs` | 10007 |  |
 | PlayaceLive | `L_PAs` | `l-pas` | 10041 |  |
-| PragmaticPlay LIVE | `L_PPs` | `l-pps` | 10010 | 1차 게임사 · 슬롯은 `R_PPs` |
+| PragmaticPlay LIVE | `L_PPs` | `l-pps` | 10010 | 1차 게임사 · `R_PPs`와 같은 프로바이더(연동 방식 같음) · API 키와 콜백 경로는 따로 |
 | Pretty Gaming | `L_PRTs` | `l-prts` | 10028 |  |
 | PlayTech Live | `L_PTs` | `l-pts` | 10029 |  |
 | SA Gaming | `L_SAs` | `l-sas` | 10018 |  |
@@ -89,7 +89,7 @@
 | PG soft | `R_PGs` | `r-pgs` | 20020 |  |
 | Pinoy games | `R_PGSs` | `r-pgss` | 20107 |  |
 | PlaynGo(new line) | `R_PNGs` | `r-pngs` | 20097 |  |
-| PragmaticPlay Slot | `R_PPs` | `r-pps` | 2804 | 1차 게임사 · 라이브는 `L_PPs` |
+| PragmaticPlay Slot | `R_PPs` | `r-pps` | 2804 | 1차 게임사 · `L_PPs`와 같은 프로바이더(연동 방식 같음) · API 키와 콜백 경로는 따로 |
 | PlayTech Slot | `R_PTs` | `r-pts` | 20076 |  |
 | Relax Gaming | `R_RLXs` | `r-rlxs` | 20012 |  |
 | Redtiger | `R_RT2s` | `r-rt2s` | 20089 | 연동 묶음 A |
@@ -141,6 +141,7 @@
 |---|---|
 | A | `R_BTG2s` · `R_NT2s` · `R_RT2s` · `R_NLC2s` |
 | B | `L_EVOs` · `R_NETs` · `R_RTs` · `R_NLCs` · `R_BTGs` · `R_WZDs` · `R_OTCs` · `R_WMCs` · `R_BMGs` |
+| Pragmatic Play | `L_PPs` · `R_PPs` |
 
 - 묶음 A와 B는 이름이 같은 게임사를 담고 있어도(Big Time Gaming · Netent · Red Tiger · No Limit City) **서로 다른 연동**이다.
 - **Evolution의 두 줄**(`L_EVLs` · `L_EVOs`)은 같은 게임을 주는 **다른 프로바이더**다(연동 방식이 다르다). 둘 다 연동하고, 1차 게임사는 `L_EVLs`뿐이다 — `L_EVOs`(묶음 B)는 나중에 연동한다.
@@ -154,7 +155,13 @@
 | 키 하나로 여러 코드 | 묶음의 코드들이 API 키 하나를 함께 쓴다 | **한 경로**로 들어온다(코드마다 나뉘지 않는다) |
 | 코드마다 키 | 코드마다 API 키가 따로 있다 | **코드마다 경로가 나뉜다**(`/callback/{그 코드의 콜백 경로}/…`) |
 
-- 어느 게임사가 어느 방식인지는 그 게임사의 매뉴얼에서 읽어 이 문서에 적는다(지금은 적힌 것이 없다 — 위 묶음 표는 연동 방식이 같다는 것만 말한다).
+게임사마다의 방식(사용자가 알려 준 것 · 매뉴얼에서 읽은 것만 적는다):
+
+| 게임사 | 코드 | 방식 | 콜백 경로 | 근거 |
+|---|---|---|---|---|
+| Pragmatic Play | `L_PPs` · `R_PPs` | 코드마다 키 — API 키가 코드마다 따로 발급된다 | 코드마다 — `/callback/l-pps/…` · `/callback/r-pps/…` | 사용자 2026-12-22 |
+
+- 표에 없는 게임사는 아직 모른다 — 그 게임사의 매뉴얼에서 읽어 이 표에 적는다(위 묶음 표는 연동 방식이 같다는 것만 말한다).
 - 키 하나로 여러 코드를 쓰는 묶음의 한 경로에 어느 이름을 쓸지도 그때 정한다.
 
 ## 코드의 형태 — 결정 (2026-12-22)

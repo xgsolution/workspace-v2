@@ -19,16 +19,17 @@
 - 표에 없는 게임사는 코드를 먼저 정해 `provider-code.md`에 적은 뒤 디렉토리를 만든다.
 - **연동 방식이 같은 코드들**(`provider-code.md`의 "연동 묶음" · 라이브 + 슬롯을 한 문서로 주는 게임사)이 문서 하나를 함께 쓰면 **그 가운데 한 코드의 디렉토리에 두고**, 나머지 코드의 디렉토리에는 그곳을 가리키는 한 줄짜리 `README.md`만 둔다. Evolution의 두 줄(`L_EVLs` · `L_EVOs`)은 다른 프로바이더라 문서도 디렉토리도 따로다.
 - 파일 이름 · 형식은 게임사가 준 그대로 둔다(PDF · 워드 · 엑셀 · 이미지 · 압축 파일). 버전이 여럿이면 지우지 않고 함께 둔다(파일 이름에 받은 날짜를 붙인다 — `…_2026-12-22.pdf`).
-- **비밀 값은 넣지 않는다** — 이 레포는 git에 올라간다. 시험 환경의 키 · 비밀번호 · 서명 키 · 접속 계정이 문서 안에 있으면 그 부분을 가리거나 따로 전달한다.
+- **매뉴얼 파일은 git에 올리지 않는다**(사용자 결정 2026-12-22) — 게임사의 기밀 문서이고 파일이 크다. 코드 디렉토리 안의 파일은 `.gitignore`가 빼고(`/docs/provider-manual/*/*`) 그 안의 `README.md`만 올라간다. **그래서 매뉴얼은 각자의 PC에만 있다** — 새로 받은 사람은 문서를 따로 전달받아 같은 디렉토리에 넣는다. 어떤 문서가 있어야 하는지는 아래 표가 말한다.
+- 시험 환경의 키 · 비밀번호 · 서명 키 · 접속 계정은 이 폴더의 md 문서에 적지 않는다.
 
 ## 1차 게임사의 자리 (계획서 0147)
 
 | 게임사 | 코드 | 레거시 코드 | 문서를 둘 디렉토리 | 문서 |
 |---|---|---|---|---|
 | Evolution(Direct) | `L_EVLs` | `10027` | `docs/provider-manual/L_EVLs/` | 아직 없음 |
-| Pragmatic Play LIVE | `L_PPs` | `10010` | `docs/provider-manual/L_PPs/` | 아직 없음 |
-| Pragmatic Play 슬롯 | `R_PPs` | `2804` | `docs/provider-manual/R_PPs/` | 아직 없음 |
-| BTi | `S_BTIs` | `40004` | `docs/provider-manual/S_BTIs/` | 아직 없음 |
+| Pragmatic Play LIVE | `L_PPs` | `10010` | `docs/provider-manual/L_PPs/` | `Pragmatic Play.pdf` — Integration API specification · API version 3.254 · 276쪽(**글자 없이 쪽 이미지뿐인 PDF** — 글자로 뽑히지 않는다) |
+| Pragmatic Play 슬롯 | `R_PPs` | `2804` | `docs/provider-manual/R_PPs/` | `L_PPs/`의 것과 같은 파일(바이트까지 같다 — 라이브와 슬롯이 문서 하나를 함께 쓴다) |
+| BTi | `S_BTIs` | `40004` | `docs/provider-manual/S_BTIs/` | Seamless API (NBS) 4.4.3(70쪽) · Seamless API Test Cases 1.1.2(34쪽) · JavaScript API for NBS 4.1.2(12쪽) · Seamless Gamification Appendix(8쪽) · Seamless Flows 2.0(3쪽 — 그림뿐) · `whl_v6.js` |
 
 `L_EVOs`(Evolution의 다른 연동)는 1차 게임사가 아니다 — 나중에 연동한다.
 
