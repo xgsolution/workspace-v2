@@ -155,8 +155,9 @@
 | 0144 | 노출액 스냅샷(마스터 단위)의 보존 — V0069(400일 · 하한 90일 · 새 인덱스 · 정리 잡의 대상이 여섯) · 가장 최근 날을 따로 남기지 않는다 | done (2026-12-22) |
 | 0145 | 에이전트와 하부의 게임 세션 일괄 종료 — `POST /admin/agents/{agentId}/terminate-sessions-subtree`(그 에이전트와 모든 하부의 회원의 살아 있는 세션 전부 · 비활성과 묶지 않았다) · 화면은 "세션 종료" 대화상자의 체크박스 | done (2026-12-22) |
 | 0146 | 운영 알림의 임계를 관리자가 정한다 — `GET` · `PUT /admin/alert-settings`(노출액의 경고 · 즉시 비율과 급증 배수 · 한 줄뿐인 표 V0070 · 줄이 없으면 워커의 환경 변수 값 · 웹훅 주소는 하지 않았다) · 알림 화면의 표 위 구역 | done (2026-12-22) |
-| 0147 | 1차 게임사 3사 — Evolution · Pragmatic Play · BTi(사용자 결정 2026-12-22 · C2 해소) · 어댑터 · 실행기 · 문서에서 읽어야 할 것 아홉 · 예상 순서 | in-progress (Pragmatic Play ① 끝 — 0148 · 게임사 등록과 실행기 — 0149 · promoWin — 0150) |
+| 0147 | 1차 게임사 3사 — Evolution · Pragmatic Play · BTi(사용자 결정 2026-12-22 · C2 해소) · 어댑터 · 실행기 · 문서에서 읽어야 할 것 아홉 · 예상 순서 | in-progress (Pragmatic Play ① 끝 — 0148 · 게임사 등록과 실행기 — 0149 · promoWin — 0150 · adjustment — 0151) |
 | 0148 | Pragmatic Play 어댑터 ① — Seamless Wallet API의 콜백(`L_PPs` · `R_PPs` · `/callback/l-pps/…` · form 본문 + `hash` · 메서드 여덟 → 세션 인증 · 잔액 · 차감 · 지급 · 취소 · 라운드 종료 · 보너스) · 세션 토큰이 모든 호출에 있어야 한다(Pragmatic 쪽 설정) · `promoWin` · 게임사 등록 · 실행기는 다음 단계 | done (2026-12-22 · ① 단계) |
 | 0149 | Pragmatic Play 게임사 등록과 실행기 — V0071(`provider` 두 줄 · 중지 상태 · 능력 축 넷) · GameURL API 실행기(`externalPlayerId` = `walletId` · hash · 설정으로 켠다) · 로컬 시드 따로 · 통화 · 게임은 넣지 않았다 | done (실제 호출은 확인 못 함) |
 | 0150 | Pragmatic Play promoWin — 세션 토큰 없이 오는 보너스(회원 ID + 그 게임사 · 통화의 가장 최근 세션 · 금액 0은 잔액만) · `result`에 실린 프로모션 당첨(지급 뒤 보너스 — 거래 둘) · `adjustment`는 아직 | done (실제 호출은 확인 못 함) |
+| 0151 | Pragmatic Play adjustment — 라운드에 붙는 잔액 조정(회원 ID + 라운드 ID · 부호 있는 금액) · 그 라운드의 가장 나중에 성립한 거래를 원 거래로 삼는 재정산(양수 환불 · 음수 회수 · 트랜스퍼에서 모자라면 10014) | done (실제 호출은 확인 못 함) |
 | 0110 | 재정산을 화면에 적기 — 게임 거래 · 라운드 상세의 "재정산 · 환불 / 회수" · 상세의 재정산 종류와 원장 줄 종류 · 점검의 새 값 이름(사전 다섯 언어) | done (2026-12-19) |
