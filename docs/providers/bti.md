@@ -1,0 +1,84 @@
+# BTi — 스포츠북 (`S_BTIs`)
+
+계획서 0154 · 0155 · 0156 · 0157 · 0158 · 0159 · 0160. 매뉴얼은 `docs/provider-manual/S_BTIs/`(Seamless API (NBS) 4.4.3 · Test Cases 1.1.2 · JavaScript API 4.1.2 · Gamification Appendix · Flows 2.0 · `whl_v6.js`). 구현 메모는 `xgs-api-v2/docs/providers/bti.md`.
+
+**매뉴얼의 "엔드포인트 일곱 + 잔액 API 하나"를 전부 지었다. 실제 BTi 호출은 확인하지 못했다.**
+
+## 한눈에
+
+| 항목 | 값 |
+|---|---|
+| 코드 · 주소 | `S_BTIs` · `/callback/s-btis/{operation}` |
+| 게임사 인증 | **호출 IP뿐이다**(매뉴얼에 서명이 없다) |
+| 응답 형식 | `text/plain`의 `key=value` 줄(잔액 갱신만 JSON) |
+| 회원 ID | `cust_id` = 우리 `walletId` |
+| 세션 | `extSessionID`로 세션 토큰을 되돌려 싣는다 |
+| 게임사 등록 | V0072 — `provider` 한 줄(**중지 상태**) + 스포츠북 게임 한 줄(`s-btis-sportsbook`) · 통화 · 월렛 할당은 넣지 않았다 |
+| 실행기 | 게임사를 부르지 않는다 — `<XS_BTI_SPORTSBOOK_URL>/?operatorToken=<세션 토큰>` |
+
+## 환경 변수 (이름만)
+
+- 콜백 앱: `XS_BTI_PROVIDERS`(켤 코드) · 코드마다 `XS_BTI_ALLOWED_IPS_<코드 대문자>`(**없으면 앱이 뜨지 않는다**) · `XS_BTI_COUNTRY` · `XS_BTI_CITY` · `XS_BTI_REFRESH_ORIGINS`(잔액 갱신의 CORS 출처)
+- 콜백 앱도 프록시 뒤에서는 `XS_FORWARD_HEADERS=native`여야 호출 IP를 읽는다.
+- 실행기(에이전트 API 앱): `XS_BTI_SPORTSBOOK_URL`
+- 워커: `XS_ALERT_SPORTS_ORPHAN_MINUTES`(고아 예약 알림의 기준 · 기본 60분)
+
+## 오퍼레이션
+
+새 거래 종류를 만들지 않고 **있는 판정에 얹었다.**
+
+### ① 로그인 흐름 (계획서 0154)
+
+- `ValidateToken` — 세션 인증. 판정은 공통의 세션 인증 그대로(게이트 포함).
+
+### ② 예약 흐름 (계획서 0155) — `reserve` · `debitreserve` · `cancelreserve` · `commitreserve`
+
+- **예약 = 차감**(`BET` · 라운드 = 예약 ID). 세션 토큰 `extsessionID`가 있어야 한다(없으면 -23). 예약액 0은 프리 베팅.
+- **베팅 확정(`debitreserve`)은 돈이 움직이지 않는다** — 예약의 확정 합만 는다(`req_id`마다 한 번).
+- **취소 = 그 차감의 취소**(확정이 없는 예약만). 모르는 예약의 취소는 성공이고 표식을 남겨 늦게 온 그 예약을 받지 않는다.
+- **마감 = 쓰지 않은 예약액(0.01 초과)을 재정산 환불로 돌려주고 라운드를 닫는다.** 확정 없이 온 마감은 첫 확정을 기다린다.
+- 응답은 `balance`와 `trx_id`(재전송에 같은 값). 잔액 부족은 -4 + 지금 잔액.
+- 리포트의 베팅 금액은 예약액이고 쓰지 않은 몫은 재정산 환불이다.
+
+### ③ 정산 (계획서 0156) — `creditcustomer` · `debitcustomer`
+
+- **CreditCustomer = 지급(`WIN`)** — 세션도 열린 라운드도 없이 온다: 회원은 `cust_id` · 원 거래는 그 예약의 차감 · 월렛은 그 차감이 쓴 것. 게이트를 보지 않고 라운드 합계를 건드리지 않는다. 심리스는 원장이 먼저이고 에이전트 `credit`.
+- **DebitCustomer = 재정산의 회수**(트랜스퍼에서 지갑이 모자라면 -4).
+- `req_id`마다 한 번 · **금액 0은 거래 없이 잔액만.**
+- 예약은 `purchase_id`로 찾고, 우리가 모르는 구매면 그 회원의 가장 최근 구매의 예약에 붙인다(구매가 하나도 없으면 -1). 여러 구매를 묶은 정산은 한 예약에 적힌다.
+
+### ④ 브라우저의 잔액 갱신 (계획서 0157)
+
+- `GET /callback/s-btis/refresh?token=<세션 토큰>` → JSON `{"status":"success"|"failure","balance"}`. 스포츠북 화면의 `whl.js`가 30초쯤마다 부른다.
+- **회원의 브라우저가 부르므로 이 오퍼레이션만 호출 IP를 보지 않고**(세션 토큰이 인증) **원문 로그에 남기지 않는다.**
+- 판정은 잔액 조회 그대로 — 게이트를 보지 않고 끝난 세션은 `failure`(화면이 회원을 로그아웃시킨다).
+- CORS는 `XS_BTI_REFRESH_ORIGINS`의 출처에만. 호출 횟수 제한 · 잔액 캐시는 없다.
+
+### ⑤ 본문의 XML · 베팅 상세 · 결과의 정정 (계획서 0158 — 사용자 결정 2026-12-23)
+
+- **돈의 금액은 여전히 주소의 파라미터다.** 본문의 XML은 상세를 적고 정정을 가르는 데만 쓴다. 읽지 못한 본문 · DTD가 든 본문은 "상세 없음"으로 예전처럼 판정한다.
+- **이미 결과가 난 베팅의 상태나 준 금액이 바뀐 변경으로 더 주는 CreditCustomer는 지급이 아니라 재정산의 돌려주기다**(`RESETTLE` `REFUND` · `creditr-<req_id>` · 심리스는 에이전트 `resettlement` `refund`). 첫 정산과 정정이 한 요청에 섞여 오고 합이 금액과 맞으면 거래 둘. Combo Bonus는 지급.
+- **상세 저장**: 베팅 확정의 베팅 · 줄(종목 · 경기 · 배당 · 선택) → `sports_bet` · `sports_bet_selection`, 정산의 변경(앞 · 뒤 상태 · 금액) → `sports_settlement_change`, 구매의 최신 상태 → `sports_purchase`. 돈이 움직인 뒤 따로 적고, 적지 못해도 콜백의 답은 그대로다. 구매 ID가 주소에 없으면 본문의 것으로 예약에 잇는다.
+
+## 스포츠의 당첨 한도 (계획서 0159 — 사용자 결정 2026-12-23)
+
+- CreditCustomer의 지급에 **당첨 한도를 건다.** 출처는 카지노와 같다 — 그 예약을 연 세션의 최대 당첨 금액 + 한도 표 가운데 더 작은 쪽.
+- **누적은 예약 단위다**(카지노의 "라운드 누적"에 해당). 돈 · 원장 · 에이전트 credit의 금액은 지급액.
+- 정정의 돌려주기 · 거두기 · 마감의 환불에는 걸지 않는다.
+
+## 고아 예약 — 알림 · 조회 · 관리자의 처리 (계획서 0160 — 사용자 결정 2026-12-23)
+
+마감도 취소도 오지 않아 열린 채 남은 예약이다(예약액이 회원에게 돌아가지 않는다).
+
+- **BTi에는 예약의 상태를 묻는 API가 없다** — "게임사에 확인"은 운영자가 BTi에 직접 묻는 수동 단계다. 시스템은 찾고 · 알리고 · 보여 주고, **처리는 관리자가 확인한 뒤 한다**(자동으로 돌려주지 않는다).
+- **알림**: 워커의 알림 훑기가 마지막 사건이 기준(기본 60분)보다 앞인 열린 예약을 `SPORTS_RESERVE_ORPHAN` 알림으로 적는다(예약마다 한 번 · V0073).
+- **조회**: `GET /admin/sports-reservations`(커서 · 권한 `TXN_READ` · 조건 `agentId` · `memberId` · `providerCode` · `providerReserveId` · `status` · `open` · `idleSince`). 세션 토큰은 싣지 않는다.
+- **처리**: `POST /admin/sports-reservations/{reservationId}/resolve`(권한 `TXN_ERROR_RESOLVE` · 본문 `action` `CANCEL`|`COMMIT` · 사유 필수 · 감사 대상 `sports_reservation`) — 콜백의 취소 · 마감과 **같은 판정**을 탄다(실제로 돈이 움직이고 심리스는 에이전트 콜백이 나간다). 422: `SPORTS_RESERVATION_NOT_OPEN` · `_HAS_BETS`(확정이 있으면 취소 불가) · `_NO_BETS`(확정이 없으면 마감 불가) · `_RESOLVE_FAILED`.
+- **화면**: `/transaction/sports-reservation`(메뉴 "스포츠 예약" · 목까지 · 운영자만) — 목록 + 처리 대화상자. 알림의 링크는 열린 예약의 목록으로 간다.
+
+## 없는 것 · 확인하지 못한 것
+
+- **실제 BTi 호출은 확인하지 못했다**(시험 환경에 붙여 보지 않았다). 게임사 줄은 중지 상태로 들어가 있다 — 통화 · 월렛 할당 · 상태 변경은 운영자가 한다.
+- 베팅 상세를 **읽는** API · 화면은 아직 없다(저장만 한다) — 에이전트에게 주는 상세 API는 다음 작업이다.
+- 고아 예약의 자동 환불 · 처리의 되돌리기 · 스포츠 예약의 에이전트 세션 화면은 없다.
+- Gamification(Appendix)의 연동 · 캠페인 연결은 없다.
