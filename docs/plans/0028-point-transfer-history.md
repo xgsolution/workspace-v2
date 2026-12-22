@@ -27,7 +27,7 @@
 - `txId`만 알고 날짜를 모르면 31일씩 나눠 찾아야 한다(기간이 필수다).
 - 에이전트 조건만 준 긴 기간의 목록은 기간 전체를 읽으며 거른다(에이전트 인덱스는 줄이 쌓인 뒤 측정하고 더한다).
 - 이미 있던 `tx_id` NULL 줄의 출처는 `COLLECT_ALL`로 채워진다(개발 DB의 자동 이동 줄 포함).
-- `point_transfer`의 보존 정책은 여전히 없다.
+- `point_transfer`의 보존 정책은 여전히 없다. → 2026-12-22 계획서 0143이 넣었다(400일).
 
 ## 계약 변경
 `openapi/admin-api.json`에 오퍼레이션 둘(`listPointTransfers` · `getPointTransfer`)과 스키마(`PointTransferSummary` · `PointTransferDetail` · `PointTransferLedgerLine`)가 더해진다. 기존 오퍼레이션은 바뀌지 않는다. `agent-api.json`은 바뀌지 않는다.
