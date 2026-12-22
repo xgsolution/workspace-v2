@@ -166,4 +166,5 @@
 | 0155 | BTi 어댑터 ② — 예약 흐름(Reserve = 차감 · DebitReserve = 예약의 확정 합(돈은 움직이지 않는다) · CancelReserve = 그 차감의 취소 · CommitReserve = 쓰지 않은 예약액의 재정산 환불 + 라운드 종료) · 새 거래 종류 · 마이그레이션 없음 · 정산은 0156 · 브라우저 잔액 갱신 · 고아 예약의 처리는 다음 조각 | done (실제 호출 미확인) |
 | 0156 | BTi 어댑터 ③ — 정산(CreditCustomer = 세션 없는 지급 `WIN` · DebitCustomer = 재정산의 회수 · `req_id`마다 한 번 · 금액 0은 잔액만 · 예약은 구매 ID로) · 본문의 XML은 읽지 않는다 · 마이그레이션 없음 · 브라우저 잔액 갱신은 0157 | done (실제 호출 미확인) |
 | 0157 | BTi 어댑터 ④ — 브라우저의 잔액 갱신(`GET /callback/s-btis/refresh?token=` → JSON · 호출 IP를 보지 않고 세션 토큰이 인증 · 원문 로그에 남기지 않는다 · CORS는 `XS_BTI_REFRESH_ORIGINS`의 출처에만) · 도메인 · 마이그레이션 변경 없음 · BTi의 "일곱 + 하나"가 전부 닫혔다 | done (실제 호출 미확인) |
+| 0158 | BTi 어댑터 ⑤ — 본문의 XML을 읽는다 · 베팅 상세 저장(`sports_bet` · `sports_bet_selection` · `sports_settlement_change` · 구매의 최신 상태) · 결과의 정정으로 더 준 금액은 재정산 환불(`creditr-<req_id>` — 사용자 결정 2026-12-23) · 마이그레이션 없음 · 상세의 조회는 다음 | done | [0158](0158-bti-bet-detail.md) |
 | 0110 | 재정산을 화면에 적기 — 게임 거래 · 라운드 상세의 "재정산 · 환불 / 회수" · 상세의 재정산 종류와 원장 줄 종류 · 점검의 새 값 이름(사전 다섯 언어) | done (2026-12-19) |
