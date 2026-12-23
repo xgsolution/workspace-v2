@@ -1,6 +1,8 @@
 # 0152 — Pragmatic Play: 모르는 베팅의 refund를 성공으로
 
 상태: done (2026-12-22 — 남긴 것은 아래) · 담당: 백엔드 @minjongi · 앞선 계획서: 0148(콜백 어댑터 ① — 남긴 것 4) · 0023(심리스 취소)
+
+> **바뀌었다(2026-12-24 · 계획서 0171)**: 모르는 베팅의 `refund`는 이제 실패로 답한다. 아래는 그때의 기록이다.
 근거 문서: `docs/provider-manual/L_PPs/`의 "Integration API specification" 3.254 — 3.11 Refund. 매뉴얼 파일은 git에 올리지 않는다.
 
 ## 무엇을 · 왜
