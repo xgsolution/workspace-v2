@@ -1,6 +1,6 @@
 # BTi — 스포츠북 (`S_BTIs`)
 
-계획서 0154 · 0155 · 0156 · 0157 · 0158 · 0159 · 0160. 매뉴얼은 `docs/provider-manual/S_BTIs/`(Seamless API (NBS) 4.4.3 · Test Cases 1.1.2 · JavaScript API 4.1.2 · Gamification Appendix · Flows 2.0 · `whl_v6.js`). 구현 메모는 `xgs-api-v2/docs/providers/bti.md`.
+계획서 0154 · 0155 · 0156 · 0157 · 0158 · 0159 · 0160 · 0161 · 0162. 매뉴얼은 `docs/provider-manual/S_BTIs/`(Seamless API (NBS) 4.4.3 · Test Cases 1.1.2 · JavaScript API 4.1.2 · Gamification Appendix · Flows 2.0 · `whl_v6.js`). 구현 메모는 `xgs-api-v2/docs/providers/bti.md`.
 
 **매뉴얼의 "엔드포인트 일곱 + 잔액 API 하나"를 전부 지었다. 실제 BTi 호출은 확인하지 못했다.**
 
@@ -84,9 +84,14 @@
 - **돈의 금액은 JSON number · 에이전트 표현이다**(이름 붙은 예외). 배당 · 기준점 · 상태의 글자는 게임사가 준 그대로.
 - 베팅 200개 · 변경 500줄까지(넘치면 표시). **응답의 필드 이름은 레거시 매뉴얼 원문 없이 정했다**(원문과 맞춰 볼 것). 레거시의 raw data 조회는 없다.
 
+## 예약 한 건의 관리자 조회 (계획서 0162 — 묻지 않고 가장 좁게 정했다 2026-12-23)
+
+- 관리자 API `GET /admin/sports-reservations/{reservationId}`(`getSportsReservation` · 권한 `TXN_READ` · 운영자만) — 예약 한 줄 + 확정된 베팅(줄 포함) + 정산의 변경. 읽는 것 · 상한(베팅 200개 · 변경 500줄)은 에이전트 조회(0161)와 같다.
+- **금액은 실제 금액의 십진 문자열이다**(에이전트 API는 JSON number · 에이전트 표현). 정산의 방향은 `direction`(`CREDIT`|`DEBIT`). 성립하지 않은 예약(`VOID`)도 준다(빈 목록) · 없는 예약만 404 + 10005.
+- **화면**: `/transaction/sports-reservation/{reservationId}`(목록의 예약 번호가 링크 · 메뉴 없음 · 목까지) — 값은 서버 값 그대로이고 처리는 목록의 버튼 그대로다.
+
 ## 없는 것 · 확인하지 못한 것
 
 - **실제 BTi 호출은 확인하지 못했다**(시험 환경에 붙여 보지 않았다). 게임사 줄은 중지 상태로 들어가 있다 — 통화 · 월렛 할당 · 상태 변경은 운영자가 한다.
-- 베팅 상세의 관리자 화면 · 관리자 API는 없다(에이전트 API만 — 위 "베팅 상세의 에이전트 조회").
 - 고아 예약의 자동 환불 · 처리의 되돌리기 · 스포츠 예약의 에이전트 세션 화면은 없다.
 - Gamification(Appendix)의 연동 · 캠페인 연결은 없다.
