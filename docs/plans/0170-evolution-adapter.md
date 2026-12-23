@@ -91,7 +91,7 @@ Evolution 라이브 카지노의 콜백(세션 확인 · 잔액 · 베팅 · 정
 7. 베팅 · 정산의 `transactionId` = Evolution의 `transaction.id`. **취소는 `cancel-` + `transaction.id`다** — Evolution의 취소는 베팅과 거래 ID가 같아서, 그대로 보내면 에이전트가 중복으로 버릴 수 있다. 취소의 `refId`는 원 베팅의 `transactionId`다(다른 게임사와 같다).
 
 ### 상금 · 팁
-8. **`promo_payout`은 종류를 가리지 않고 보너스로 받는다**(`sid`의 세션 · 끝난 세션도). 매뉴얼에 없는 종류면 WARN을 남긴다. 매핑 ID는 `promoTransaction.id`다(`refId`가 없고 맞춰 볼 베팅도 없는 돈이다). 라운드 ID는 `game.id`이고, `game`이 `null`로 오는 상금의 라운드 ID는 0171의 질문 1을 따른다. 금액 0은 거래 없이 잔액만 답한다 — 토큰으로 온 보너스는 지금 0을 10013으로 거절하므로 넓힌다.
+8. **`promo_payout`은 종류를 가리지 않고 보너스로 받는다**(`sid`의 세션 · 끝난 세션도). 매뉴얼에 없는 종류면 WARN을 남긴다. 매핑 ID는 `promoTransaction.id`다(`refId`가 없고 맞춰 볼 베팅도 없는 돈이다). 라운드 ID도 `promoTransaction.id`다(사용자 결정 — 베팅 없이 주는 상금). 금액 0은 거래 없이 잔액만 답한다 — 토큰으로 온 보너스는 지금 0을 10013으로 거절하므로 넓힌다.
 9. **팁은 받지 않는다** — 회원에게서 빼는 돈인데 베팅이 아니라 적을 종류가 없다. `INVALID_PARAMETER`로 답하고, 화면에서 끄도록 요청한다(E4).
 
 ### 답하기

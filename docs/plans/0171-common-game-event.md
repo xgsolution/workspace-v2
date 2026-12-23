@@ -1,6 +1,6 @@
 # 0171 — 게임사 콜백의 공통 구조: 정형 이벤트 하나 · 처리 로직 하나
 
-상태: draft — 구현 전 · 담당: 백엔드 @minjongi · 앞선 계획서: 0021(콜백 파이프라인) · 0023 · 0024(차감 · 지급 · 취소) · 0109 · 0119(재정산 · 보너스) · 0148(Pragmatic Play) · 0155 · 0156(BTi) · 0169(Allbet)
+상태: 진행 중 — ① 구현 · 담당: 백엔드 @minjongi · 앞선 계획서: 0021(콜백 파이프라인) · 0023 · 0024(차감 · 지급 · 취소) · 0109 · 0119(재정산 · 보너스) · 0148(Pragmatic Play) · 0155 · 0156(BTi) · 0169(Allbet)
 뒤따르는 계획서: 0170(Evolution) — 이 구조 위에 짓는다.
 
 ## 사용자 결정 (2026-12-24)
@@ -8,6 +8,10 @@
 - **중복은 라운드 ID + 매핑 ID로 판정한다.** 매핑 ID가 무엇인지는 게임사마다 판단한다(Evolution은 `refId` · 트랜잭션 ID가 곧 매핑 ID인 게임사도 있다).
 - **라운드 ID는 비울 수 없다(NOT NULL).** 모든 게임사에 라운드 ID로 쓸 값이 있다. 어떤 값인지는 매뉴얼로 판단하고, 매뉴얼로 확정하기 어려우면 묻는다 — 게임사에 문의하거나 실제 콜백의 파라미터를 보고 정한다.
 - **BTi의 라운드 ID는 `reserve_id`다.**
+- **베팅 없이 주는 상금은 트랜잭션 ID를 라운드 ID로도 쓴다.** Pragmatic Play의 `bonusWin` · `promoWin` · `jackpotWin`은 쌍을 이루는 콜백이 아니다 — 라운드 ID · 트랜잭션 ID가 모두 `reference`다.
+- **Pragmatic Play의 `refund`는 `reference`로 베팅을 찾아 그 베팅의 라운드 ID를 쓴다.**
+- **Allbet의 취소에는 `originalDetails`가 언제나 온다.** `details`도 `originalDetails`도 없는 요청은 정상적인 콜백이 아니다.
+- **판정이 모호하면 반드시 묻고 답을 받은 뒤 진행한다.**
 - **내부 처리는 모든 게임사가 같은 형태다.** 게임사마다 다른 것은 콜백의 데이터를 우리 형식으로 바꾸는 일뿐이고, 정형화한 데이터를 넘기면 공통 로직이 처리해 결과를 돌려준다.
 - 이미 개발한 게임사도 다시 확인한다.
 
@@ -69,22 +73,23 @@ BTi에서는 돈이 어긋나는 곳을 찾지 못했다. 다만 정산이 예�
 | Evolution(0170) | 베팅 | `game.id` | `transaction.id` | `refId` | — | — |
 | | 정산 | `game.id` | `transaction.id` | `refId` | `refId` | `ROUND` |
 | | 취소 | `game.id` | `cancel-` + `transaction.id` | `refId` | `refId` | — |
-| | 상금 | `game.id` · 없으면 **질문 1** | `promoTransaction.id` | `promoTransaction.id` | — | — |
+| | 상금 | `promoTransaction.id` | `promoTransaction.id` | `promoTransaction.id` | — | — |
 | Allbet | 베팅 | `gameRoundId-walletId` | `tranId` | **`tranId`** | (번호 `betNum`들) | — |
 | | 정산(20) | `gameRoundId-walletId` | `tranId` | **`betNum`** | `betNum` | `BET` |
 | | 수동 정산(21) | `gameRoundId-walletId` | `tranId` | **`tranId`** — 정정은 여러 번 온다 | `betNum` | `BET` |
-| | 취소 | `originalDetails`의 `gameRoundId` + `-walletId` — **질문 2** | `tranId` | `originalTranId` | `originalTranId` | — |
-| | 상금(40 · 30) | **질문 1** | `tranId` | `tranId` | — | — |
+| | 취소 | `originalDetails`의 `gameRoundId` + `-walletId` | `tranId` | `originalTranId` | `originalTranId` | — |
+| | 이벤트 상금(40) | `tranId` | `tranId` | `tranId` | — | — |
 | Pragmatic Play | 베팅 · 정산 | `roundId` | `reference` | `reference` | — (라운드) | `OPEN` |
-| | 취소 | `roundId` | `refund-` + `reference` | `reference` | `reference` | — |
-| | 조정 · `jackpotWin` · `result`의 상금 | `roundId` | `reference`(상금은 `promoWinReference`) | 같다 | — | — |
-| | `bonusWin` · `promoWin` | `roundId`(선택 — 켜 달라고 요청) · 없으면 **질문 1** | `reference` | `reference` | — | — |
+| | 취소 | `reference`로 찾은 베팅의 라운드 | `refund-` + `reference` | `reference` | `reference` | — |
+| | 조정 | `roundId` | `reference` | `reference` | — | — |
+| | `bonusWin` · `promoWin` · `jackpotWin` | `reference` | `reference` | `reference` | — | — |
+| | `result`에 실린 상금 | `promoWinReference` | `promoWinReference` | `promoWinReference` | — | — |
 | BTi | 예약 | `reserve_id` | `reserve-` + `reserve_id` | `reserve_id` | — | — |
 | | 베팅 확정 | `reserve_id` | `req_id` | `req_id` | `purchase_id` | — |
 | | 정산 | 본문의 `Purchase ReserveID`(= `reserve_id`) | `credit-` · `debitc-` + `req_id` | `req_id` | `purchase_id` | `OPEN` |
 
 - Pragmatic Play의 `reference`는 거래마다 하나다(매뉴얼 — 같은 `reference`를 다시 보내도 거래는 하나다). 매뉴얼에 글자가 없어 글자 인식으로 읽었다.
-- `roundId`가 필수인 것은 `bet` · `result` · `jackpotWin` · `adjustment`다. **`refund` · `bonusWin` · `promoWin`은 선택이고 기본으로는 오지 않는다** — Pragmatic Play 기술 지원에 켜 달라고 요청해야 한다.
+- `refund`의 `roundId`는 선택 파라미터라 기본으로는 오지 않는다. 우리가 등록한 베팅에서 읽으므로 켜 달라고 요청할 필요가 없다.
 - SexyCasino는 자기 계획서에서 같은 표를 채운다.
 
 ### 라운드 ID가 없는 콜백
@@ -92,9 +97,9 @@ BTi에서는 돈이 어긋나는 곳을 찾지 못했다. 다만 정산이 예�
 
 - **BTi의 정산** — 주소에는 `req_id`와 `purchase_id`뿐이지만 본문의 `Purchase`에 `ReserveID`가 있고, 매뉴얼의 필드 표가 이것을 `reserve_id`라고 적는다(6.3절 · 정산 본문의 예시 · 시험 문서의 `DebitCustomer` 예시). Combo Bonus도 같은 본문이다. 지금은 본문을 읽지 못해도 정산하는데, 이제 본문이 필수다. 구매가 여럿이면 주소의 `purchase_id`와 같은 것을 쓴다.
 
-### 질문 — 매뉴얼만으로 확정하지 못한 라운드 ID
-1. **베팅 없이 주는 상금.** 매뉴얼에 라운드 값이 없는 것들이다: Evolution의 `promo_payout`(예시 대부분이 `game: null`) · Allbet의 이벤트 상금(40)과 행사 상금(30) · Pragmatic Play의 `promoWin` 가운데 라운드가 없는 캠페인(캐시백 · 커뮤니티 잭팟으로 보인다). **권고: 라운드 값이 오면 그것을, 없으면 그 상금의 거래 ID를 라운드 ID로 쓴다.** 재전송에도 같은 값이라 중복이 가려진다. Allbet의 40에는 다른 후보로 `eventRecordNum`이 있다.
-2. **Allbet의 취소.** 라운드는 `originalDetails`에만 있는데 매뉴얼이 선택이라고 적는다. 언제나 오는지 Allbet에 묻거나 실제 콜백으로 확인한다. 그 전까지는 없으면 위의 규칙대로 처리하지 않는다.
+### 확인을 기다리는 것 (② · ③ 전에 답이 필요하다)
+1. **Pragmatic Play의 `refund`인데 그 베팅이 없을 때.** 라운드 ID를 읽을 베팅이 없어 "먼저 온 취소"를 등록할 수 없다(문제 B). ①에서는 지금대로 등록하지 않는다.
+2. **Allbet의 행사 상금(30).** 매뉴얼은 라이브의 30 · 31에서 `details`가 `NULL`이라고 적는다. "둘 다 없으면 정상이 아니다"를 그대로 따르면 거절하게 된다. ①에서는 지금대로 받는다.
 
 ### 판정 — 모든 게임사가 같다
 "키" = 라운드 ID + 매핑 ID.
