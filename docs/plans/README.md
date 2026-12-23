@@ -119,6 +119,7 @@
 | 0107 | 원장 경로의 부하 측정 — 지금의 DB 행 잠금 판정의 처리량 · 지연을 로컬에서 재어 Redis 판정을 들일지 정한다(시나리오 셋 · 잠정 기준 — 한 행에 몰리면 넘지 못했다) | done (2026-12-18) |
 | 0108 | 월렛 통화 행을 잡는 시간 줄이기 — 게임 거래 쓰기에서 월렛 쪽 원장 줄을 트랜잭션의 마지막으로 옮기고 같은 도구로 다시 잰다(Redis 판정 전에 — 약 20% 나아짐 · 남은 천장은 커밋 시간 · Redis 판정은 G1에서) | done (2026-12-18) |
 | 0109 | 재정산(REFUND · RECOVERY) 받기 — 게임사가 끝난 거래를 바로잡는 콜백. 세션 없이 회원(walletId)과 원 거래(60일 · 새 인덱스)를 찾아 `RESETTLE` 거래 + 원장(심리스 한 줄 → 에이전트 `resettlement` · 트랜스퍼 두 줄 · 거두기에서 지갑이 모자라면 10014) · 집계 대조 점검의 값 둘 · 게임 거래의 `resettleType` | done (2026-12-19) |
+| 0110 | 재정산을 화면에 적기 — 게임 거래 · 라운드 상세의 "재정산 · 환불 / 회수" · 상세의 재정산 종류와 원장 줄 종류 · 점검의 새 값 이름(사전 다섯 언어) | done (2026-12-19) |
 | 0111 | 당첨 한도(D06) 적용 — 세션의 최대 당첨 금액과 한도 표(`bet_limit` PLATFORM `max_win` · 가장 좁은 축) 가운데 더 작은 쪽 · 라운드 누적 · 지급액만 원장 · 에이전트 콜백으로 · 거래와 라운드의 한도 기록 · 관리자 API의 지급액 · 초과액 | done (2026-12-19) |
 | 0112 | 당첨 한도의 화면 표시 — 게임 거래 상세의 지급액 · 초과액 · 한도 기록 · 라운드의 지급 합 · 초과 합 | done (2026-12-19) |
 | 0113 | 한도 표의 관리자 쓰기 — 우리 한도(`bet_limit` PLATFORM 줄)의 넣기 · 금액 고치기 · 지우기 · 권한 `CONFIG_WRITE` · 축은 불변 · 같은 축은 하나 · 프리셋은 대상 아님 | done (2026-12-19) |
@@ -166,13 +167,12 @@
 | 0155 | BTi 어댑터 ② — 예약 흐름(Reserve = 차감 · DebitReserve = 예약의 확정 합(돈은 움직이지 않는다) · CancelReserve = 그 차감의 취소 · CommitReserve = 쓰지 않은 예약액의 재정산 환불 + 라운드 종료) · 새 거래 종류 · 마이그레이션 없음 · 정산은 0156 · 브라우저 잔액 갱신 · 고아 예약의 처리는 다음 조각 | done (실제 호출 미확인) |
 | 0156 | BTi 어댑터 ③ — 정산(CreditCustomer = 세션 없는 지급 `WIN` · DebitCustomer = 재정산의 회수 · `req_id`마다 한 번 · 금액 0은 잔액만 · 예약은 구매 ID로) · 본문의 XML은 읽지 않는다 · 마이그레이션 없음 · 브라우저 잔액 갱신은 0157 | done (실제 호출 미확인) |
 | 0157 | BTi 어댑터 ④ — 브라우저의 잔액 갱신(`GET /callback/s-btis/refresh?token=` → JSON · 호출 IP를 보지 않고 세션 토큰이 인증 · 원문 로그에 남기지 않는다 · CORS는 `XS_BTI_REFRESH_ORIGINS`의 출처에만) · 도메인 · 마이그레이션 변경 없음 · BTi의 "일곱 + 하나"가 전부 닫혔다 | done (실제 호출 미확인) |
-| 0158 | BTi 어댑터 ⑤ — 본문의 XML을 읽는다 · 베팅 상세 저장(`sports_bet` · `sports_bet_selection` · `sports_settlement_change` · 구매의 최신 상태) · 결과의 정정으로 더 준 금액은 재정산 환불(`creditr-<req_id>` — 사용자 결정 2026-12-23) · 마이그레이션 없음 · 상세의 조회는 다음 | done | [0158](0158-bti-bet-detail.md) |
-| 0159 | 스포츠의 당첨 한도 — 세션 없는 지급에 한도를 건다(세션 값 + 한도 표 · 예약 단위 누적 · 재정산에는 걸지 않는다 — 사용자 결정 2026-12-23) · 마이그레이션 없음 | done | [0159](0159-sports-win-cap.md) |
-| 0160 | 고아 예약 — 알림(`SPORTS_RESERVE_ORPHAN` · 60분) · 조회(`GET /admin/sports-reservations`) · 관리자의 처리(`POST …/resolve` — 취소 / 마감 · 게임사 확인은 운영자의 수동 단계 — 사용자 결정 2026-12-23) · 화면 `/transaction/sports-reservation` · V0073 | done | [0160](0160-sports-orphan-reservations.md) |
-| 0161 | 스포츠 베팅 상세의 에이전트 API — `GET /api/v1/transactions/detail`(레거시의 주소 · 한 예약의 베팅 · 줄 · 정산의 변경 · `roundId` 또는 `transactionId` · 금액은 JSON number · V0074 인덱스 — 형식은 묻지 않고 가장 좁게 정했다 2026-12-23) | [0160](0160-sports-orphan-reservations.md) |
-| 0162 | 스포츠 예약 한 건의 관리자 조회 — `GET /admin/sports-reservations/{reservationId}`(예약 + 확정된 베팅 · 줄 · 정산의 변경 · `TXN_READ` · 십진 문자열)와 화면 `/transaction/sports-reservation/{reservationId}`(묻지 않고 가장 좁게 정했다 2026-12-23) | [0161](0161-agent-sports-bet-detail.md) |
-| 0163 | 게임사 등록 · 정보 수정 · 통화 — `POST /admin/providers`(만든 게임사는 운영 중지) · `PUT /admin/providers/{providerCode}` · `PUT` · `DELETE …/currencies/{currency}`(`CONFIG_WRITE` · 마이그레이션 없음)와 게임사 목록 · 상세의 버튼(순서는 사용자 결정 2026-12-23 · 범위는 묻지 않고 가장 좁게 정했다) | done | [0163](0163-provider-register.md) |
+| 0158 | BTi 어댑터 ⑤ — 본문의 XML을 읽는다 · 베팅 상세 저장(`sports_bet` · `sports_bet_selection` · `sports_settlement_change` · 구매의 최신 상태) · 결과의 정정으로 더 준 금액은 재정산 환불(`creditr-<req_id>` — 사용자 결정 2026-12-23) · 마이그레이션 없음 · 상세의 조회는 다음 | done |
+| 0159 | 스포츠의 당첨 한도 — 세션 없는 지급에 한도를 건다(세션 값 + 한도 표 · 예약 단위 누적 · 재정산에는 걸지 않는다 — 사용자 결정 2026-12-23) · 마이그레이션 없음 | done |
+| 0160 | 고아 예약 — 알림(`SPORTS_RESERVE_ORPHAN` · 60분) · 조회(`GET /admin/sports-reservations`) · 관리자의 처리(`POST …/resolve` — 취소 / 마감 · 게임사 확인은 운영자의 수동 단계 — 사용자 결정 2026-12-23) · 화면 `/transaction/sports-reservation` · V0073 | done |
+| 0161 | 스포츠 베팅 상세의 에이전트 API — `GET /api/v1/transactions/detail`(레거시의 주소 · 한 예약의 베팅 · 줄 · 정산의 변경 · `roundId` 또는 `transactionId` · 금액은 JSON number · V0074 인덱스 — 형식은 묻지 않고 가장 좁게 정했다 2026-12-23) | done |
+| 0162 | 스포츠 예약 한 건의 관리자 조회 — `GET /admin/sports-reservations/{reservationId}`(예약 + 확정된 베팅 · 줄 · 정산의 변경 · `TXN_READ` · 십진 문자열)와 화면 `/transaction/sports-reservation/{reservationId}`(묻지 않고 가장 좁게 정했다 2026-12-23) | done |
+| 0163 | 게임사 등록 · 정보 수정 · 통화 — `POST /admin/providers`(만든 게임사는 운영 중지) · `PUT /admin/providers/{providerCode}` · `PUT` · `DELETE …/currencies/{currency}`(`CONFIG_WRITE` · 마이그레이션 없음)와 게임사 목록 · 상세의 버튼(순서는 사용자 결정 2026-12-23 · 범위는 묻지 않고 가장 좁게 정했다) | done |
 | 0164 | 게임 등록 · 정보 수정 — `POST /admin/games`(게임 ID는 서버가 만든다 · 만든 게임은 꺼져 있다) · `PUT /admin/games/{gameId}`(`CONFIG_WRITE` · 마이그레이션 없음)와 게임 목록의 버튼 둘(순서는 사용자 결정 2026-12-23 · 범위는 묻지 않고 가장 좁게 정했다) | done |
 | 0165 | 캠페인(프리 라운드)의 에이전트 API — 레거시 v1 주소의 열 오퍼레이션(`/api/v1/campaign` · 만들기 · 고치기 · 조회 · 지우기 · 상태 · 회원 등록 · 게임 올리기) · **줄만 적고 게임사에 전달하지 않는다** · 쓰기는 멱등 키 필수 · 금액은 JSON number · 마이그레이션 없음(순서는 사용자 결정 2026-12-23 · 범위는 묻지 않고 가장 좁게 정했다) | done |
 | 0166 | 캠페인의 관리자 조회와 화면 — `GET /admin/campaigns` · `/{campaignId}`(읽기만 · `AGENT_READ` · 십진 문자열 · 등록 건 200줄)와 `/campaign/list`의 백엔드 모드(묻지 않고 가장 좁게 정했다 2026-12-23) | done |
-| 0110 | 재정산을 화면에 적기 — 게임 거래 · 라운드 상세의 "재정산 · 환불 / 회수" · 상세의 재정산 종류와 원장 줄 종류 · 점검의 새 값 이름(사전 다섯 언어) | done (2026-12-19) |
