@@ -27,10 +27,11 @@
 
 | 게임사 | 코드 | 레거시 코드 | 문서를 둘 디렉토리 | 문서 |
 |---|---|---|---|---|
-| Evolution(Direct) | `L_EVLs` | `10027` | `docs/provider-manual/L_EVLs/` | 아직 없음 |
+| Evolution(Direct) | `L_EVLs` | `10027` | `docs/provider-manual/L_EVLs/` | `manual.txt`의 링크 — Evolution API 문서(One Wallet API v1.0.5 · User Authentication 2 등 · 받은 주소로 한 번 들어가면 모든 쪽이 열린다 · 2026-12-23에 읽음) |
 | Pragmatic Play LIVE | `L_PPs` | `10010` | `docs/provider-manual/L_PPs/` | `Pragmatic Play.pdf` — Integration API specification · API version 3.254 · 276쪽(**글자 없이 쪽 이미지뿐인 PDF** — 글자로 뽑히지 않는다) |
 | Pragmatic Play 슬롯 | `R_PPs` | `2804` | `docs/provider-manual/R_PPs/` | `L_PPs/`의 것과 같은 파일(바이트까지 같다 — 라이브와 슬롯이 문서 하나를 함께 쓴다) |
 | BTi | `S_BTIs` | `40004` | `docs/provider-manual/S_BTIs/` | Seamless API (NBS) 4.4.3(70쪽) · Seamless API Test Cases 1.1.2(34쪽) · JavaScript API for NBS 4.1.2(12쪽) · Seamless Gamification Appendix(8쪽) · Seamless Flows 2.0(3쪽 — 그림뿐) · `whl_v6.js` |
+| Allbet(1차 게임사 아님) | `L_ABs` | `1003` | `docs/provider-manual/L_ABs/` | `manual.txt`의 링크 — Single Wallet API 2.0(본문은 로그인 없이 열린다 · 2026-12-23에 전문을 읽음 · 예시 코드 자료실은 열어 보지 않았다) |
 
 `L_EVOs`(Evolution의 다른 연동)는 1차 게임사가 아니다 — 나중에 연동한다.
 
@@ -40,7 +41,6 @@
 
 | 게임사 | 코드 | 받은 것 | 막힌 까닭 | 필요한 것 |
 |---|---|---|---|---|
-| Allbet | `L_ABs` | `ALLBET Integration Center.pdf` — Single Wallet API 2.0 · 69쪽(브라우저 인쇄본) | **쪽의 오른쪽이 잘려 있다** — 표의 비고 열 · 예시 본문 · 서명 식(HMAC의 키를 어떻게 쓰는지) · `version`의 뜻이 끊긴다. 원문 주소(PDF 바닥글)는 로그인 뒤에만 본문이 나온다 | 잘리지 않은 인쇄본(가로 방향 · 축소 인쇄)이나 저장한 HTML · 예시 코드 묶음 |
 | SexyCasino | `L_SXCs` | `manual.txt`의 링크 — AWC "Single Wallet" API 문서(브라우저에서 열린다 · 로그인 없음) | 자바스크립트로 그리는 한 쪽짜리 문서(약 25만 자 · 영어 + 중국어)라 단순 조회로는 본문이 비고, 브라우저 도구로는 앞쪽(1–5.4절: 개요 · 용어 · 흐름 · 준비 · 보안 · 제한 시간)까지만 읽혔다. 6절(공용 API — 회원 생성 · 로그인 · 실행) · 7절(운영사가 구현하는 콜백 18가지) · 8절(상태 코드 · 플랫폼 표)을 읽지 못했다 | 그 쪽을 PDF나 HTML로 저장한 파일(또는 문서가 읽는 OpenAPI 파일)을 `L_SXCs/`에 |
 
 ## 코드가 쓰이는 자리
