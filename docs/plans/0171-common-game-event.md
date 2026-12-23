@@ -6,6 +6,8 @@
 ## 사용자 결정 (2026-12-24)
 - 내부 구조는 **라운드 ID · 트랜잭션 ID · 매핑 ID**를 가진다.
 - **중복은 라운드 ID + 매핑 ID로 판정한다.** 매핑 ID가 무엇인지는 게임사마다 판단한다(Evolution은 `refId` · 트랜잭션 ID가 곧 매핑 ID인 게임사도 있다).
+- **라운드 ID는 비울 수 없다(NOT NULL).** 모든 게임사에 라운드 ID로 쓸 값이 있다. 어떤 값인지는 매뉴얼로 판단하고, 매뉴얼로 확정하기 어려우면 묻는다 — 게임사에 문의하거나 실제 콜백의 파라미터를 보고 정한다.
+- **BTi의 라운드 ID는 `reserve_id`다.**
 - **내부 처리는 모든 게임사가 같은 형태다.** 게임사마다 다른 것은 콜백의 데이터를 우리 형식으로 바꾸는 일뿐이고, 정형화한 데이터를 넘기면 공통 로직이 처리해 결과를 돌려준다.
 - 이미 개발한 게임사도 다시 확인한다.
 
@@ -28,7 +30,7 @@
 | C | 모든 게임사 | 게임사가 끝났다고 알린 라운드에 늦은 베팅이 오면 **같은 ID로 새 라운드가 열린다** | 정산되지 않을 베팅이 성립한다 |
 | D | Allbet의 추가 베팅 | 이미 정산한 베팅 번호에 늦은 추가 베팅이 오면 이어 붙인다 | 그 스테이크는 정산되지 않는다 |
 
-BTi에서는 돈이 어긋나는 곳을 찾지 못했다. 다만 **새 기준을 글자 그대로 옮기면 BTi에 이중 지급이 생긴다** — 아래 "라운드를 보내지 않는 콜백".
+BTi에서는 돈이 어긋나는 곳을 찾지 못했다. 다만 정산이 예약을 추정한다 — `purchase_id`로 찾지 못하면 그 회원의 가장 최근 예약에 붙인다. 정산의 본문에 예약 ID가 실려 오므로 추정할 까닭이 없다.
 
 ## 공통 구조
 
@@ -45,7 +47,7 @@ BTi에서는 돈이 어긋나는 곳을 찾지 못했다. 다만 **새 기준을
 |---|---|
 | `kind` | `AUTH` · `BALANCE` · `BET` · `WIN` · `CANCEL` · `END_ROUND` · `BONUS` · `RESETTLE` · 스포츠의 예약 넷 |
 | `party` | 회원을 찾는 길 — 세션 토큰 또는 (`walletId` · 통화). 찾은 뒤의 처리는 같다 |
-| `roundId` | **라운드 ID.** 게임사가 보내지 않았으면 빈 값 |
+| `roundId` | **라운드 ID.** 돈이 움직이는 모든 이벤트에 있어야 한다. 비어 있으면 만들 수 없다 |
 | `transactionId` | **트랜잭션 ID** — 기록 · 조회 · 에이전트 콜백에 쓴다. 판정에 쓰지 않는다 |
 | `mappingId` | **매핑 ID** — 라운드 ID와 함께 중복을 가린다 |
 | `betRef` | 이 이벤트가 가리키는 베팅. 정산 · 취소 · 재정산만 · 없으면 "그 라운드" |
@@ -67,23 +69,32 @@ BTi에서는 돈이 어긋나는 곳을 찾지 못했다. 다만 **새 기준을
 | Evolution(0170) | 베팅 | `game.id` | `transaction.id` | `refId` | — | — |
 | | 정산 | `game.id` | `transaction.id` | `refId` | `refId` | `ROUND` |
 | | 취소 | `game.id` | `cancel-` + `transaction.id` | `refId` | `refId` | — |
+| | 상금 | `game.id` · 없으면 **질문 1** | `promoTransaction.id` | `promoTransaction.id` | — | — |
 | Allbet | 베팅 | `gameRoundId-walletId` | `tranId` | **`tranId`** | (번호 `betNum`들) | — |
 | | 정산(20) | `gameRoundId-walletId` | `tranId` | **`betNum`** | `betNum` | `BET` |
 | | 수동 정산(21) | `gameRoundId-walletId` | `tranId` | **`tranId`** — 정정은 여러 번 온다 | `betNum` | `BET` |
-| | 취소 | 원 베팅의 것 | `tranId` | `originalTranId` | `originalTranId` | — |
+| | 취소 | `originalDetails`의 `gameRoundId` + `-walletId` — **질문 2** | `tranId` | `originalTranId` | `originalTranId` | — |
+| | 상금(40 · 30) | **질문 1** | `tranId` | `tranId` | — | — |
 | Pragmatic Play | 베팅 · 정산 | `roundId` | `reference` | `reference` | — (라운드) | `OPEN` |
 | | 취소 | `roundId` | `refund-` + `reference` | `reference` | `reference` | — |
-| | 보너스 · 조정 | 빈 값 · `roundId` | `reference` | `reference` | — | — |
+| | 조정 · `jackpotWin` · `result`의 상금 | `roundId` | `reference`(상금은 `promoWinReference`) | 같다 | — | — |
+| | `bonusWin` · `promoWin` | `roundId`(선택 — 켜 달라고 요청) · 없으면 **질문 1** | `reference` | `reference` | — | — |
 | BTi | 예약 | `reserve_id` | `reserve-` + `reserve_id` | `reserve_id` | — | — |
 | | 베팅 확정 | `reserve_id` | `req_id` | `req_id` | `purchase_id` | — |
-| | 정산 | **빈 값** | `credit-` · `debitc-` + `req_id` | `req_id` | `purchase_id` | `OPEN` |
+| | 정산 | 본문의 `Purchase ReserveID`(= `reserve_id`) | `credit-` · `debitc-` + `req_id` | `req_id` | `purchase_id` | `OPEN` |
 
-- Pragmatic Play의 `reference`가 거래마다 하나인지는 0148의 기록에 따랐다. 매뉴얼이 쪽 이미지라 이번에 다시 읽지 못했다 — ①에서 확인한다.
+- Pragmatic Play의 `reference`는 거래마다 하나다(매뉴얼 — 같은 `reference`를 다시 보내도 거래는 하나다). 매뉴얼에 글자가 없어 글자 인식으로 읽었다.
+- `roundId`가 필수인 것은 `bet` · `result` · `jackpotWin` · `adjustment`다. **`refund` · `bonusWin` · `promoWin`은 선택이고 기본으로는 오지 않는다** — Pragmatic Play 기술 지원에 켜 달라고 요청해야 한다.
 - SexyCasino는 자기 계획서에서 같은 표를 채운다.
 
-### 라운드를 보내지 않는 콜백
-라운드 ID 자리를 **빈 값으로 등록한다. 우리가 추정한 라운드를 넣지 않는다.** BTi의 정산에는 예약 ID가 없고, 모르는 구매면 "그 회원의 가장 최근 예약"에 붙인다. 재전송 사이에 새 예약이 생기면 추정한 라운드가 달라진다 — 그 라운드로 등록하면 같은 `req_id`가 새 정산으로 보여 **두 번 지급된다.**
-취소에 라운드가 없으면(Allbet) 매핑 ID로 등록된 베팅을 찾아 그 라운드를 쓴다. 라운드가 다른 베팅이 둘 이상 나오면 처리하지 않고 ERROR로 남긴다.
+### 라운드 ID가 없는 콜백
+**돈을 움직이지 않는다.** 빈 값으로 등록하지도, 우리가 라운드를 추정해 넣지도 않는다. 어댑터가 ERROR 로그를 남기고 **게임사가 다시 보내는 코드**로 답한다(BTi는 성공할 때까지 1분마다 · Allbet은 50000). 원문 로그에서 실제로 온 파라미터를 보고 정한다.
+
+- **BTi의 정산** — 주소에는 `req_id`와 `purchase_id`뿐이지만 본문의 `Purchase`에 `ReserveID`가 있고, 매뉴얼의 필드 표가 이것을 `reserve_id`라고 적는다(6.3절 · 정산 본문의 예시 · 시험 문서의 `DebitCustomer` 예시). Combo Bonus도 같은 본문이다. 지금은 본문을 읽지 못해도 정산하는데, 이제 본문이 필수다. 구매가 여럿이면 주소의 `purchase_id`와 같은 것을 쓴다.
+
+### 질문 — 매뉴얼만으로 확정하지 못한 라운드 ID
+1. **베팅 없이 주는 상금.** 매뉴얼에 라운드 값이 없는 것들이다: Evolution의 `promo_payout`(예시 대부분이 `game: null`) · Allbet의 이벤트 상금(40)과 행사 상금(30) · Pragmatic Play의 `promoWin` 가운데 라운드가 없는 캠페인(캐시백 · 커뮤니티 잭팟으로 보인다). **권고: 라운드 값이 오면 그것을, 없으면 그 상금의 거래 ID를 라운드 ID로 쓴다.** 재전송에도 같은 값이라 중복이 가려진다. Allbet의 40에는 다른 후보로 `eventRecordNum`이 있다.
+2. **Allbet의 취소.** 라운드는 `originalDetails`에만 있는데 매뉴얼이 선택이라고 적는다. 언제나 오는지 Allbet에 묻거나 실제 콜백으로 확인한다. 그 전까지는 없으면 위의 규칙대로 처리하지 않는다.
 
 ### 판정 — 모든 게임사가 같다
 "키" = 라운드 ID + 매핑 ID.
@@ -109,10 +120,9 @@ BTi에서는 돈이 어긋나는 곳을 찾지 못했다. 다만 **새 기준을
 ## 서버 — xgs-api-v2 (PR 셋)
 
 ### ① ID 셋과 중복 키 (동작은 그대로)
-- [ ] `V0079` — `game_txn_dedup`에 라운드 ID를 더하고(기본 빈 값) `provider_txn_id`를 `mapping_id`로 · PK는 (회원 · 통화 · 종류 · 매핑 ID · 게임사 · 라운드 ID) — 라운드를 모르는 취소가 앞 열로 찾는다. `game_transaction`에 `mapping_id`(없을 수 있다)
+- [ ] `V0079` — `game_txn_dedup`에 라운드 ID를 더하고(**NOT NULL · 빈 글 금지 · 기본값 없음**) `provider_txn_id`를 `mapping_id`로 · PK는 (회원 · 통화 · 종류 · 게임사 · 라운드 ID · 매핑 ID). `game_transaction`에도 게임사의 라운드 ID와 `mapping_id`를 둔다(NOT NULL)
 - [ ] 정리 잡이 중복 키를 우리 거래 ID로 찾게
 - [ ] 문제 A–D를 재현하는 시험(③에서 통과하게 된다)
-- [ ] Pragmatic Play 매뉴얼에서 `reference`의 범위 확인
 
 ### ② 정형 이벤트와 입구 하나
 - [ ] `GameEvent` · `GameEventResult` · `GameEventService.handle` — 열두 갈래를 회원 찾기 → 중복 → 판정 → 쓰기의 한 길로
@@ -123,7 +133,8 @@ BTi에서는 돈이 어긋나는 곳을 찾지 못했다. 다만 **새 기준을
 ### ③ 공통 규칙으로 고치기
 - [ ] A–D · 두 모드 · 네 어댑터에서
 - [ ] **같은 시험 묶음을 모든 어댑터에 돌린다** — 재전송 · 거래 ID만 다른 중복 · 먼저 온 취소 · 실패한 베팅의 정산 · 끝난 라운드의 베팅 · 동시에 온 둘. 새 게임사는 이 묶음을 통과해야 끝난 것이다
-- [ ] BTi — 모르는 구매의 정산을 재전송하는 사이에 새 예약이 생겨도 한 번만 지급한다
+- [ ] BTi — 정산이 본문의 `ReserveID`로 예약을 찾는다(가장 최근 예약에 붙이던 추정을 없앤다)
+- [ ] 라운드 ID가 없는 콜백은 어느 어댑터에서도 돈을 움직이지 않는다
 - [ ] Allbet — 추가 베팅이 차감된다
 - [ ] 문서 — `docs/providers/*` · `CLAUDE.md`의 파이프라인 설명 · 0152의 "취소를 기억하지 않는다"가 바뀐 것
 
@@ -132,10 +143,12 @@ PR마다 완료 조건: `./gradlew build` + 통합 테스트. ③ 뒤에 로컬 
 ## 묻지 않고 정한 것
 - 0170보다 **먼저** 한다. Evolution을 지금 구조에 얹으면 입구가 하나 더 늘고 바로 다시 고치게 된다.
 - 매핑 ID는 우선 저장만 하고 관리자 화면 · API에는 내보내지 않는다.
-- 세 게임사가 중지 상태라 옛 중복 키를 옮기지 않는다. 옛 줄은 라운드가 빈 값으로 남고 7일 뒤 지워진다. 켜기 전에 끝내야 하는 까닭이기도 하다.
+- 옛 줄(개발 · 시험 자료)의 라운드 ID는 이미 적힌 라운드에서 채우고, 라운드가 없던 보너스는 그 거래 ID로 채운다. 세 게임사가 중지 상태라 돈에 닿지 않는다.
+- 상금에 라운드 ID가 있어도 우리 라운드를 열거나 합계에 더하지 않는다. 에이전트의 `bonus` 본문에도 싣지 않는다(지금 그대로).
 
 ## 예상
 내가 짓는 시간으로 서너 시간 안팎이다 — 0169의 PR 셋이 두 시간 정도였고, 이번에는 이미 있는 판정과 시험을 함께 고친다.
 
 ## 세션 로그
 - 2026-12-24 workspace — 진입점 · 어댑터 넷 · 판정 · 스포츠 예약을 읽고 썼다. BTi · Allbet은 매뉴얼의 중복 규칙도 다시 확인했다. 코드는 바꾸지 않았다.
+- 2026-12-24 workspace — 사용자 결정(라운드 ID는 NOT NULL · BTi는 `reserve_id`)을 반영했다. 앞서 "BTi의 정산에는 예약 ID가 없다"고 적은 것은 주소만 보고 쓴 잘못이다 — 본문에 있다. 게임사 넷의 라운드 ID를 매뉴얼에서 다시 확인하고 확정하지 못한 둘을 질문으로 남겼다.
