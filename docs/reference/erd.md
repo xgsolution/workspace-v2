@@ -569,7 +569,7 @@ SELECT SUM(amount)                      -- 양수 = 하우스 이익
 
 ```mermaid
 erDiagram
-  game_txn_dedup ||--|| game_transaction : "5키 → (txn_id, settled_at)"
+  game_txn_dedup ||--|| game_transaction : "6키 → (txn_id, settled_at)"
   game_round_open ||--o{ game_transaction : "진행 중"
   game_round ||--o{ game_transaction : "종결 후"
   game_round_open ||--o| game_round : "FINISHED 시 이동"
@@ -581,13 +581,14 @@ erDiagram
   game_transaction ||--o{ provider_callback_log : "inbound"
   member ||--o{ game_round_open : "ref"
 
-  %% 구현 메모(계획서 0023): type 에 CANCEL_OF 도 든다 — provider_txn_id 자리에 원 거래의 ID · "이 베팅은 이미 취소됐다". response_snapshot = {"code","balance"}(실패도 저장)
+  %% 구현 메모(계획서 0023): type 에 CANCEL_OF 도 든다 — mapping_id 자리에 원 거래의 ID · "이 베팅은 이미 취소됐다". V0079(계획서 0171)가 provider_txn_id 를 mapping_id 로 바꾸고 provider_round_id 를 더했다. response_snapshot = {"code","balance"}(실패도 저장)
   game_txn_dedup {
     bigint member_id PK
     text currency PK
     text type PK
-    text provider_txn_id PK
     text provider_code PK
+    text mapping_id PK "베팅과 정산을 잇는 값 · 없으면 트랜잭션 ID"
+    text provider_round_id PK "게임사 라운드 ID · NOT NULL"
     bigint txn_id "원 거래"
     timestamptz settled_at "원 거래 파티션 핀"
     jsonb response_snapshot "중복 시 돌려줄 원 응답"
@@ -743,7 +744,7 @@ drop 순서   dedup(7일) → raw·콜백 로그 → 거래·라운드·에이�
 
 ### 파티션이 강제하는 세 가지
 
-- **멱등키는 파티션 밖에** — PG는 파티션 테이블의 unique에 파티션 키를 요구하므로 5키 unique를 `game_transaction`에 걸면 어제 거래와 같은 키가 오늘 파티션에 들어간다(Allbet은 36시간까지 재전송). `game_txn_dedup`은 파티션이 없고(자체 7일 보존만 일 단위 drop), 콜백은 **여기에 먼저 insert**해 충돌이면 `response_snapshot`을 그대로 돌려준다. 원 거래의 `(txn_id, settled_at)`도 여기서 얻어 **파티션 하나로 핀**한다.
+- **멱등키는 파티션 밖에** — PG는 파티션 테이블의 unique에 파티션 키를 요구하므로 키의 unique를 `game_transaction`에 걸면 어제 거래와 같은 키가 오늘 파티션에 들어간다(Allbet은 36시간까지 재전송). `game_txn_dedup`은 파티션이 없고(자체 7일 보존만 일 단위 drop), 콜백은 **여기에 먼저 insert**해 충돌이면 `response_snapshot`을 그대로 돌려준다. 원 거래의 `(txn_id, settled_at)`도 여기서 얻어 **파티션 하나로 핀**한다.
 - **시간 없는 조회는 열린 라운드 테이블로** — CREDIT·CANCEL·END_ROUND가 라운드를 찾을 때 시간 범위가 없으면 파티션 400개를 다 찌른다. 콜백이 찾는 라운드는 언제나 진행 중이므로 `game_round_open`(파티션 없음, 자연키 unique)에서 찾고, FINISHED 시 `game_round`(일 파티션, `finished_at`)로 옮긴다. `last_event_at`이 오래된 열린 라운드는 고아 판정 → 게임사 미종결 조회(`cap_incomplete_rounds`) 또는 VOID.
 - **하드 FK를 두지 않는다** — 파티션 테이블을 가리키는 FK는 참조 컬럼이 unique여야 하고 그러면 `(id, 시각)` 두 컬럼이 된다. 자기참조(`original_txn_id`), 라운드, 캠페인 등록, 콜백 → 거래는 전부 앱 검증 + 대사. `original_settled_at`을 함께 저장해 원본 조회가 파티션 하나로 끝나게 한다.
 
@@ -1516,7 +1517,7 @@ DB는 기록하고, Redis는 판정한다. 아래 여덟 패턴이 전부이고 
 |  | provider_integration | PK integration_id · UK 6축(변형 = type+code) NULLS NOT DISTINCT | 연동 6축 |
 |  | bet_limit | PK limit_id · source PLATFORM/PROVIDER_CODE · 부분 UK 둘 · min/max/max_win 한 행 | 안티 3 · C4 |
 | 자산 로그 | asset_log | PK (log_id, created_at) · UK (자산키, asset_seq, created_at) · before/after · transfer_id · **일 파티션** | D20 D06 D07 |
-| 게임 | game_txn_dedup | PK 멱등 5키 → (txn_id, settled_at) · **파티션 없음** · 7일 보존 | §06 파티션 제약 |
+| 게임 | game_txn_dedup | PK 멱등 6키(라운드 ID + 매핑 ID — V0079) → (txn_id, settled_at) · **파티션 없음** · 7일 보존 | §06 파티션 제약 |
 |  | game_round_open | PK round_id · UK (agent_id, provider_code, provider_round_id) · **파티션 없음** · 진행 중만 | §06 |
 |  | game_round | PK (round_id, finished_at) · 일 파티션 · FINISHED 이후만 | Σexcess |
 |  | game_transaction | PK (txn_id, settled_at) · UK (seq, settled_at) · before/after · **append-only**(CANCEL·RESETTLE는 새 행) · CHECK →original · **일 파티션**(settled_at) · **기본 60일** · 하드 FK 없음 | D06 D17 D19 개선 4 |
