@@ -8,9 +8,9 @@
 |---|---|---|---|
 | BTi (스포츠북) | `S_BTIs` | [`bti.md`](bti.md) | 어댑터 ①–⑤ · 스포츠 당첨 한도 · 고아 예약 처리까지 구현 · **실제 호출 미확인** |
 | Pragmatic Play (라이브 · 슬롯) | `L_PPs` · `R_PPs` | [`pragmatic-play.md`](pragmatic-play.md) | 어댑터 · 실행기 · `promoWin` · `adjustment` · 게임 목록 동기화 구현 · **실제 호출 미확인** |
-| Allbet | `L_ABs` | [`allbet.md`](allbet.md) | 등록 · 실행기 · 잔액 · 베팅 · 취소 · 정산(PR 대기 · 계획서 0169) · 수동 정산 금액의 뜻 확인 전 · 실제 호출 미확인 |
+| Allbet | `L_ABs` | [`allbet.md`](allbet.md) | 등록 · 실행기 · 잔액 · 베팅 · 취소 · 정산(계획서 0169) · 수동 정산 금액의 뜻 확인 전 · 실제 호출 미확인 |
 | SexyCasino | `L_SXCs` | (아직 없음) | 매뉴얼 받음(2026-12-23) · 어댑터 작업 전 |
-| Evolution (Direct) | `L_EVLs` | (아직 없음) | 매뉴얼 읽음(2026-12-23) · 어댑터 작업 전 |
+| Evolution (Direct) | `L_EVLs` | (아직 없음) | 매뉴얼 읽음(2026-12-23) · 계획서 0170(draft) · 구현 전 |
 
 백엔드 레포에도 같은 이름의 폴더가 있다 — `xgs-api-v2/docs/providers/`. **여기(워크스페이스)는 두 레포에 걸친 요약 · 결정 · 운영 설정**이고, **백엔드 쪽은 구현 메모**(클래스 · 테이블 · 판정 순서의 세부)다.
 
