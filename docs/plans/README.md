@@ -172,4 +172,5 @@
 | 0161 | 스포츠 베팅 상세의 에이전트 API — `GET /api/v1/transactions/detail`(레거시의 주소 · 한 예약의 베팅 · 줄 · 정산의 변경 · `roundId` 또는 `transactionId` · 금액은 JSON number · V0074 인덱스 — 형식은 묻지 않고 가장 좁게 정했다 2026-12-23) | [0160](0160-sports-orphan-reservations.md) |
 | 0162 | 스포츠 예약 한 건의 관리자 조회 — `GET /admin/sports-reservations/{reservationId}`(예약 + 확정된 베팅 · 줄 · 정산의 변경 · `TXN_READ` · 십진 문자열)와 화면 `/transaction/sports-reservation/{reservationId}`(묻지 않고 가장 좁게 정했다 2026-12-23) | [0161](0161-agent-sports-bet-detail.md) |
 | 0163 | 게임사 등록 · 정보 수정 · 통화 — `POST /admin/providers`(만든 게임사는 운영 중지) · `PUT /admin/providers/{providerCode}` · `PUT` · `DELETE …/currencies/{currency}`(`CONFIG_WRITE` · 마이그레이션 없음)와 게임사 목록 · 상세의 버튼(순서는 사용자 결정 2026-12-23 · 범위는 묻지 않고 가장 좁게 정했다) | done | [0163](0163-provider-register.md) |
+| 0164 | 게임 등록 · 정보 수정 — `POST /admin/games`(게임 ID는 서버가 만든다 · 만든 게임은 꺼져 있다) · `PUT /admin/games/{gameId}`(`CONFIG_WRITE` · 마이그레이션 없음)와 게임 목록의 버튼 둘(순서는 사용자 결정 2026-12-23 · 범위는 묻지 않고 가장 좁게 정했다) | done |
 | 0110 | 재정산을 화면에 적기 — 게임 거래 · 라운드 상세의 "재정산 · 환불 / 회수" · 상세의 재정산 종류와 원장 줄 종류 · 점검의 새 값 이름(사전 다섯 언어) | done (2026-12-19) |
