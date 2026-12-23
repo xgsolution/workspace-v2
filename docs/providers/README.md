@@ -8,7 +8,7 @@
 |---|---|---|---|
 | BTi (스포츠북) | `S_BTIs` | [`bti.md`](bti.md) | 어댑터 ①–⑤ · 스포츠 당첨 한도 · 고아 예약 처리까지 구현 · **실제 호출 미확인** |
 | Pragmatic Play (라이브 · 슬롯) | `L_PPs` · `R_PPs` | [`pragmatic-play.md`](pragmatic-play.md) | 어댑터 · 실행기 · `promoWin` · `adjustment` · 게임 목록 동기화 구현 · **실제 호출 미확인** |
-| Allbet | `L_ABs` | (아직 없음) | 매뉴얼 읽음(2026-12-23) · 계획서 0169(draft) · 어댑터 작업 전 |
+| Allbet | `L_ABs` | [`allbet.md`](allbet.md) | 등록 · 실행기 · 잔액 · 베팅 · 취소(PR 대기 · 계획서 0169) · 정산 전 · 실제 호출 미확인 |
 | SexyCasino | `L_SXCs` | (아직 없음) | 매뉴얼 받음(2026-12-23) · 어댑터 작업 전 |
 | Evolution (Direct) | `L_EVLs` | (아직 없음) | 매뉴얼 읽음(2026-12-23) · 어댑터 작업 전 |
 

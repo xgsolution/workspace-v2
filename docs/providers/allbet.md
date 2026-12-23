@@ -1,0 +1,37 @@
+# Allbet — 연동 문서
+
+게임사 코드 `L_ABs` · 라이브 카지노 · 계획서 0169 · 매뉴얼 `docs/provider-manual/L_ABs/`(Single Wallet API 2.0 — git에 올리지 않는다) · 구현 메모 `xgs-api-v2/docs/providers/allbet.md`
+
+**상태(2026-12-23)**: 등록 · 실행기 · 잔액 · 베팅 · 취소까지 구현했다. **정산을 받지 못하므로 운영에서 켜지 않는다.** 실제 Allbet 호출은 확인하지 못했다.
+
+## 주소와 인증
+- Allbet에 알릴 주소: `https://<콜백 호스트>/callback/l-abs` — 뒤에 `/GetBalance/{회원 계정}` · `/Transfer` · `/CancelTransfer`가 붙는다.
+- 양방향 모두 `Authorization: AB <Operator ID>:<서명>`(HMAC-SHA1)이고 키는 방향마다 다르다. 키를 Base64로 풀어 쓴다는 말은 매뉴얼에 없고 예시로 확인했다.
+- 우리 서버의 나가는 IP를 Allbet에 알려야 한다.
+
+## 오퍼레이션
+| Allbet | 우리 | 상태 |
+|---|---|---|
+| `GetBalance` | 회원의 최근 세션으로 잔액 | 구현 |
+| `Transfer` 10 베팅 | 차감 | 구현 |
+| `CancelTransfer` | 취소 | 구현 |
+| `Transfer` 20 정산 · 21 수동 정산 · 40 이벤트 | 지급 · 재정산 · 보너스 | 아직(40000으로 거절) |
+| `Transfer` 30 · 31 · 32 전자게임 | — | 범위 밖(40000) |
+
+## 다른 게임사와 다른 점
+- **세션 토큰이 없다.** 회원 계정(`walletId` + 접미사)으로 회원을 찾고 가장 최근 세션으로 판정한다.
+- **회원 하나는 통화 하나다** — 잔액 조회와 취소에 통화가 없어서다. 다른 통화로 연 적이 있는 회원의 실행은 10005다.
+- 에이전트가 받는 `roundId`는 `<gameRoundId>-<walletId>`다.
+- 정산이 거래 ID가 아니라 베팅 번호로 온다 — 그래서 베팅 번호의 표(`provider_bet`)를 둔다.
+
+## 환경 변수 (이름만)
+- 두 앱: `XS_ALLBET_PROVIDERS` · `XS_ALLBET_OPERATOR_ID_<코드>` · `XS_ALLBET_PLAYER_SUFFIX_<코드>`
+- 콜백 앱: `XS_ALLBET_PARTNER_KEY_<코드>` · `XS_ALLBET_CURRENCIES_<코드>`(선택 · `KRW:KRW2`)
+- 에이전트 API 앱: `XS_ALLBET_API_URL` · `XS_ALLBET_API_KEY_<코드>` · `XS_ALLBET_AGENTS_<코드>`(`KRW:에이전트`)
+
+## 켜기 전에
+- 통화의 비율 — `KRW2`는 1,000원, `KRW3`은 100원 단위다. 게임사 통화의 비율을 그 단위로 넣는다. **앱이 견주지 않으므로 틀리면 금액이 통째로 틀린다.**
+- 앱이 여럿이면 서버의 시계를 맞춘다(`version`이 시각이다).
+
+## 확인하지 못한 것
+계획서 0169의 A1–A5 — 특히 **A1(수동 정산의 `amount`가 전체 금액인가 차액인가)**은 정산을 켜기 전에 답이 있어야 한다.
