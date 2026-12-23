@@ -74,7 +74,7 @@ cd ../admin-frontend-v2 && pnpm install && pnpm dev  # http://localhost:3000 —
 |---|---|---|---|---|
 | BTi (스포츠북) | `S_BTIs` | `docs/providers/bti.md` | `xgs-api-v2/docs/providers/bti.md` | 어댑터 ①–⑤ · 스포츠 당첨 한도 · 고아 예약 처리 · 실제 호출 미확인 |
 | Pragmatic Play | `L_PPs` · `R_PPs` | `docs/providers/pragmatic-play.md` | `xgs-api-v2/docs/providers/pragmatic-play.md` | 어댑터 · 실행기 · `promoWin` · `adjustment` · 게임 목록 동기화 · 실제 호출 미확인 |
-| Allbet | `L_ABs` | `docs/providers/allbet.md` | `xgs-api-v2/docs/providers/allbet.md` | 계획서 0169 — 등록 · 실행기 · 잔액 · 베팅 · 취소(PR 대기) · 정산 전 · 실제 호출 미확인 |
+| Allbet | `L_ABs` | `docs/providers/allbet.md` | `xgs-api-v2/docs/providers/allbet.md` | 계획서 0169 — 등록 · 실행기 · 잔액 · 베팅 · 취소 · 정산(PR 대기) · 수동 정산 금액의 뜻 확인 전 · 실제 호출 미확인 |
 | SexyCasino | `L_SXCs` | (아직 없음) | (아직 없음) | 매뉴얼 받음(`manual.txt`의 링크) · 어댑터 작업 전 |
 | Evolution (Direct) | `L_EVLs` | (아직 없음) | (아직 없음) | 매뉴얼 읽음(`manual.txt`의 링크) · 어댑터 작업 전 |
 
