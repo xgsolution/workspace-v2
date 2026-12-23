@@ -125,9 +125,9 @@ BTi에서는 돈이 어긋나는 곳을 찾지 못했다. 다만 정산이 예�
 ## 서버 — xgs-api-v2 (PR 셋)
 
 ### ① ID 셋과 중복 키 (동작은 그대로)
-- [ ] `V0079` — `game_txn_dedup`에 라운드 ID를 더하고(**NOT NULL · 빈 글 금지 · 기본값 없음**) `provider_txn_id`를 `mapping_id`로 · PK는 (회원 · 통화 · 종류 · 게임사 · 라운드 ID · 매핑 ID). `game_transaction`에도 게임사의 라운드 ID와 `mapping_id`를 둔다(NOT NULL)
-- [ ] 정리 잡이 중복 키를 우리 거래 ID로 찾게
-- [ ] 문제 A–D를 재현하는 시험(③에서 통과하게 된다)
+- [x] `V0079` — `game_txn_dedup`에 라운드 ID를 더하고(**NOT NULL · 빈 글 금지 · 기본값 없음**) `provider_txn_id`를 `mapping_id`로 · PK는 (회원 · 통화 · 종류 · 게임사 · 라운드 ID · 매핑 ID). `game_transaction`에도 게임사의 라운드 ID와 `mapping_id`를 둔다(NOT NULL)
+- [x] 정리 잡이 중복 키를 우리 거래 ID로 찾게
+- [x] 문제 A–D를 재현하는 시험(`GameTxnIT.problemA…`–`problemD…` — 지금의 잘못된 동작을 단언한다 · ③이 고치면서 단언을 뒤집는다)
 
 ### ② 정형 이벤트와 입구 하나
 - [ ] `GameEvent` · `GameEventResult` · `GameEventService.handle` — 열두 갈래를 회원 찾기 → 중복 → 판정 → 쓰기의 한 길로
@@ -157,3 +157,4 @@ PR마다 완료 조건: `./gradlew build` + 통합 테스트. ③ 뒤에 로컬 
 ## 세션 로그
 - 2026-12-24 workspace — 진입점 · 어댑터 넷 · 판정 · 스포츠 예약을 읽고 썼다. BTi · Allbet은 매뉴얼의 중복 규칙도 다시 확인했다. 코드는 바꾸지 않았다.
 - 2026-12-24 workspace — 사용자 결정(라운드 ID는 NOT NULL · BTi는 `reserve_id`)을 반영했다. 앞서 "BTi의 정산에는 예약 ID가 없다"고 적은 것은 주소만 보고 쓴 잘못이다 — 본문에 있다. 게임사 넷의 라운드 ID를 매뉴얼에서 다시 확인하고 확정하지 못한 둘을 질문으로 남겼다.
+- 2026-12-24 xgs-api-v2 — ①을 구현했다. ID 셋(`TxnIds`)이 거래와 중복 키에 적힌다. 매핑 ID는 아직 모든 게임사에서 트랜잭션 ID와 같다(게임사별 값은 ②에서 어댑터가 낸다). 취소 · 정산 · 재정산은 매핑 ID까지로 찾고 되돌릴 베팅의 라운드를 쓴다. 게임사에 보이는 동작이 바뀐 곳은 둘이다 — Pragmatic Play `refund`가 `roundId` 없이도 통과하고, Allbet 취소는 `originalDetails`가 없으면 거절한다. 문제 A–D는 넷 다 시험으로 재현됐다. **남은 틈**: BTi의 같은 정산이 동시에 두 번 와 서로 다른 예약으로 풀리면 라운드가 달라 중복으로 보지 못한다 — ③이 본문의 `ReserveID`로 예약을 찾으면 없어진다.
