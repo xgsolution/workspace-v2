@@ -1,0 +1,103 @@
+# 0172 — SexyCasino 어댑터: AWC Single Wallet (`L_SXCs`)
+
+상태: draft — **아래 질문의 답을 받은 뒤 구현한다** · 담당: 백엔드 @minjongi · 앞선 계획서: 0171(콜백의 공통 구조) · 0169(세션 토큰 없는 게임사의 본보기) · 0170
+근거 문서: `docs/provider-manual/L_SXCs/manual.txt`의 링크 — AWC "Single Wallet" API 문서 1.12.76(2026-12-24에 브라우저로 읽었다 · 로그인 없음). 매뉴얼은 git에 올리지 않는다.
+
+## 목적
+SexyCasino(AWC의 플랫폼 코드 `SEXYBCRT` · 라이브)의 콜백 아홉을 이미 있는 공통 구조에 잇고, 게임사를 등록하고, 실행 URL을 만든다. 게임사마다 다른 것은 어댑터에서 끝낸다(0171).
+
+## 매뉴얼에서 읽은 것 (요약)
+
+AWC는 여러 게임사를 묶은 플랫폼이고 콜백은 열여덟 가지다. **`SEXYBCRT`가 쓰는 것은 아홉뿐이다**(8.7절의 표): `getBalance` · `bet` · `cancelBet` · `voidBet` · `settle` · `voidSettle` · `resettle` · `tip` · `cancelTip`. `unsettle` · `adjustBet` · `refund` · `betNSettle` · `freeSpin` · `give`는 오지 않는다.
+
+### 게임사 → 우리
+- 콜백 주소는 **하나**다. 종류는 본문의 `action`이 가른다. `POST` · `application/x-www-form-urlencoded` · 필드 둘: `key`(보안 코드 — 20자까지)와 `message`(JSON 글).
+- **서명이 없다.** `key`가 맞는지와 보내는 IP뿐이다. `key`는 우리가 AWC를 부를 때 쓰는 `cert`와 같은 값이다.
+- **세션 토큰이 없다** — 회원은 `userId`로만 온다. 통화는 `bet` · `tip` · `cancelTip`에만 실린다.
+- `getBalance`를 뺀 전부가 `txns` **배열**이다.
+- 답: `status`(`0000` = 성공) · `desc` · `balance`(소수 3자리까지) · `balanceTs`(ISO 8601 · 오프셋 필수 — 최신 잔액을 가리는 값).
+
+| `action` | 하는 일 | 금액 | 가리키는 값 |
+|---|---|---|---|
+| `bet` | 베팅 | `betAmount` | `platformTxId` · `roundId` |
+| `cancelBet` | 답을 받지 못한 베팅의 취소 | **없다** | `platformTxId` · `roundId` |
+| `voidBet` | 정산하지 않은 베팅의 무효 | `betAmount` | `platformTxId` · `roundId` |
+| `settle` | 정산 | `winAmount` — **스테이크를 포함한 돌려줄 금액** | `platformTxId`(`settleType`이 정한다) · `roundId` |
+| `voidSettle` | 정산한 베팅의 무효 | `betAmount`만 — 준 당첨은 싣지 않는다 | `platformTxId` · `roundId` |
+| `resettle` | 정산 결과의 정정(잔액 = 지금 + 새 `winAmount` − 옛 `winAmount`) | 새 `winAmount` | `settle`과 같다 |
+| `tip` | 딜러에게 주는 팁 | `tip` | `platformTxId` · **라운드가 없다** |
+| `cancelTip` | 답을 받지 못한 팁의 취소 | **없다** | `platformTxId` |
+
+- `settleType`은 `platformTxId` · `refPlatformTxId` · `roundId`의 셋이다. `SEXYBCRT`는 `refPlatformTxId`를 쓰지 않고(8.15절) 예시는 `platformTxId`다.
+- **다시 보내기**: `bet`은 다시 오지 않는다. 답이 늦거나 HTTP 200이 아니면 `cancelBet`이 온다. **HTTP 200에 `0000`이 아닌 답이면 실패한 베팅으로 보고 `cancelBet`을 보내지 않는다.** 그 밖의 콜백은 `0000`을 받을 때까지 다시 온다(횟수 · 간격은 적혀 있지 않다).
+- 이미 성공한 것이 다시 오면 잔액을 바꾸지 않고 `0000`으로 답한다 — 우리 규칙과 같다.
+- **베팅보다 먼저 온 취소**: 매뉴얼은 취소를 적어 두었다가 뒤늦게 온 베팅을 처리하지 말라고 한다. 답하는 코드는 `0000`을 기대한다(질문 Q3).
+- 제한 시간의 값은 적혀 있지 않다.
+
+### 우리 → 게임사
+- `POST {API}/wallet/createMember` — `cert` · `agentId` · `userId` · `currency` · **`betLimit`(라이브는 필수)**. 이미 있으면 `1001`.
+- `…/doLoginAndLaunchGame` — `userId` · `platform` = `SEXYBCRT` · `gameType` = `LIVE` · `gameCode` … → 실행 URL(기본 10분 동안 쓸 수 있다). `isLaunchGameTable`을 켜지 않으면 로비로 들어간다. 회원마다 1초에 한 번.
+- `betLimit`은 `{"SEXYBCRT":{"LIVE":{"limitId":[…]}}}` 모양이고 회원마다 여섯까지다. **값은 AWC의 담당자가 정해 준다.**
+- `userId`는 21자까지 · 숫자와 영문 소문자. 우리 `walletId`는 `u` + 36진 11자라 그대로 들어맞는다.
+- 우리 서버의 나가는 IP가 AWC의 허용 목록에 있어야 한다.
+- `KRW` · `USD`가 통화 목록에 있고 1:1000이라는 표시가 없다.
+
+## 공통 구조에 얹기 (0171의 셋)
+
+| 콜백 | 라운드 ID | 트랜잭션 ID | 매핑 ID | 우리 사건 |
+|---|---|---|---|---|
+| `bet` | `<roundId>-<walletId>` | `platformTxId` | `platformTxId` | 차감 |
+| `cancelBet` · `voidBet` | 그 베팅의 것 | `cancel-<platformTxId>` | `platformTxId` | 취소(늦은 베팅을 막는다) |
+| `settle` | 위와 같다 | `settle-<platformTxId>` | `platformTxId` | 베팅 번호의 첫 정산 |
+| `resettle` | 위와 같다 | 질문 Q4 | `platformTxId` | 베팅 번호의 정정(차액) |
+| `voidSettle` | 그 베팅의 것 | 질문 Q2 | `platformTxId` | 질문 Q2 |
+| `tip` · `cancelTip` | `platformTxId` | `platformTxId` | `platformTxId` | 질문 Q1 |
+
+- 라운드 ID에 회원을 붙이는 것은 Allbet과 같다 — `roundId`의 예시(`Mexico-01-GA…`)가 테이블의 한 판으로 보이고, 우리 열린 라운드는 회원 하나의 것이기 때문이다. 이미 회원마다 다른 값이었더라도 해가 없다.
+- 판에 베팅이 여럿이고 정산이 `platformTxId`마다 오므로 Allbet의 길(베팅 번호 = `platformTxId`)을 쓴다. 라운드는 그 라운드의 베팅이 모두 정산되면 닫힌다.
+
+## 지금 구조에 그대로 얹으면 깨지는 곳
+1. **베팅이 여럿 실린 `bet`** — `GameEventService`는 사건을 차례로 처리하다 실패하면 멈춘다. 둘째 베팅이 잔액 부족이면 첫째는 이미 빠졌는데, **AWC는 `0000`이 아닌 답을 받으면 취소를 보내지 않는다.** 회원의 돈만 빠진 채 남는다. Allbet은 함께 온 베팅을 거래 하나로 묶지만 AWC는 `platformTxId`마다 따로 취소 · 정산하므로 묶을 수 없다. 앞에서 성립한 것을 우리가 되돌리는 처리가 필요하다(질문 Q5).
+2. **`voidSettle`** — 정산한 베팅을 통째로 무효로 하는 사건이 없다. 지금의 취소는 정산한 베팅을 되돌리지 않는다.
+3. **`tip`** — 베팅도 지급도 아닌, 회원이 내는 돈이 없다.
+4. **`resettle`의 중복** — 정정마다의 고유 번호가 없다. 같은 베팅의 두 번째 정정과 첫 정정의 재전송을 `platformTxId`만으로는 가를 수 없다.
+
+## 내가 정한 것 (묻지 않았다)
+1. **콜백 주소는 `/callback/l-sxcs/wallet`이다** — AWC에 줄 주소 하나이고 어댑터가 `action`으로 가른다.
+2. **세션 찾기 · 통화는 Allbet과 같다**: 베팅은 그 회원의 가장 최근 세션, 정산 · 취소의 월렛은 원 베팅이 쓴 것. `getBalance`에 통화가 없으므로 회원 하나는 통화 하나다.
+3. **게임은 로비 하나로 등록한다**(`l-sxcs-lobby` · `LIVE`). 등록하면 운영 중지다.
+4. **`key`는 고정 시간으로 견주고 원문 로그에서 가린다.** 서명이 없으므로 콜백 앱 앞에서 AWC의 IP만 받게 하는 것이 필요하다(배포의 일).
+5. **`gameInfo`는 읽지 않는다**(매뉴얼이 검증하지 말라고 한다).
+6. **로그인 요청은 `isLaunchGameTable` 없이 로비로 연다.**
+7. **금액 0인 `settle`은 낙첨이다**(첫 정산 · 지급 0).
+
+## 질문 (답을 받아야 짓는다)
+
+### 우리가 정할 것
+- **Q1. 팁을 어떻게 적나.** 매뉴얼은 팁을 회원 잔액에서 빼는 별도 거래로 보낸다. ⓐ 당첨 0으로 바로 끝나는 베팅으로 적는다 — 에이전트는 이미 있는 차감 콜백을 받아 고칠 것이 없지만 베팅 금액 · GGR에 팁이 섞인다. ⓑ 팁이라는 종류를 새로 만든다 — 숫자가 갈라지지만 에이전트에게 나가는 계약과 리포트가 늘어난다. ⓒ 받지 않는다(실패로 답한다) — 회원이 팁을 줄 수 없다. **제안: ⓐ.**
+- **Q2. 정산한 베팅의 무효(`voidSettle`)를 어떻게 적나.** 움직일 돈은 `스테이크 − 이미 준 지급액`이다. ⓐ 차액을 재정산(돌려주기 · 거두기) 한 건으로 적는다 — Allbet의 정정과 같은 길이고 에이전트는 `resettlement`를 받는다. ⓑ 베팅의 취소와 지급의 회수 두 건으로 적는다 — 베팅 금액이 취소로 빠지지만 콜백이 둘이고 하나만 성공할 수 있다. **제안: ⓐ.**
+- **Q3. 모르는 베팅의 `cancelBet`에 무엇을 답하나.** 지금의 공통 규칙은 실패다(2026-12-24 결정). 그런데 이 매뉴얼은 적어 두고 `0000`으로 답하기를 기대하고, `0000`이 아니면 계속 다시 보낸다. 돈은 어느 쪽이든 안전하다 — 취소를 적어 두어 늦은 베팅을 막는 것은 두 답에서 같다. **제안: 공통 규칙대로 실패**(다시 오는 것을 감수한다). AWC만 예외로 둘지 정해야 한다.
+
+### AWC에 물을 것 (또는 실제 콜백의 값으로 확인할 것)
+- **Q4. `resettle`이 같은 베팅에 여러 번 올 수 있나 · 정정을 가르는 값이 무엇인가.** 후보는 `updateTime`이다. **제안: `resettle-<platformTxId>-<updateTime>`을 트랜잭션 ID로 쓴다** — 재전송에도 `updateTime`이 그대로인지 확인이 필요하다.
+- **Q5. `SEXYBCRT`의 `bet` 하나에 `txns`가 둘 이상 올 수 있나 · 그때 일부만 실패하면 어떻게 답하나 · 회원이 섞이나.** 온다면 전부 되거나 전부 되돌리는 처리를 만든다.
+- **Q6. `settleType`이 `SEXYBCRT`에서 언제나 `platformTxId`인가.** 다른 값이면 거절하고 ERROR를 남길 생각이다.
+- **Q7. `bet`의 제한 시간은 몇 초인가 · 다시 보내기의 간격과 횟수는.** 에이전트 콜백의 제한(5초)과 맞춰 봐야 한다.
+- **Q8. 포크뎅(PokDeng)처럼 스테이크보다 더 잃을 수 있는 게임에서 `betAmount`에 보증금이 들어 있나.** 8.2절은 보증금이 있는 게임의 실제 금액이 다르다고 적는데 `bet`에는 그 필드가 없다.
+- **Q9. `userId`가 모르는 회원이거나 `voidSettle` 뒤에 `resettle`이 오는 일이 있나.**
+
+### 받아야 할 것
+`cert` · `agentId` · API 주소 · **`betLimit`의 ID(통화마다)** · AWC의 콜백 IP 목록.
+
+## 구현 순서 (답을 받은 뒤)
+- [ ] ① 등록(마이그레이션 — 게임사 · 통화 · 로비) · 실행기(`createMember` → `doLoginAndLaunchGame`) · 어댑터의 인증 · `getBalance`
+- [ ] ② `bet` · `cancelBet` · `voidBet` · `settle` · 여러 베팅의 되돌리기(Q5) · `ProviderRulesIT`에 `Dialect` 하나
+- [ ] ③ `resettle` · `voidSettle` · `tip` · `cancelTip`
+- [ ] ④ 로컬 통합 검증 · `docs/providers/sexycasino.md`(두 레포) · 표 갱신
+
+## 확인하지 못한 것
+- 매뉴얼의 일부 조각(`getBalance` · `cancelBet`의 응답 설명, `voidType`의 값, `doLoginAndLaunchGame`의 응답)은 브라우저 도구의 필터가 막아 글을 보지 못했다. 필드의 목록과 이웃 절로 채웠고 구현하기 전에 화면에서 다시 읽는다.
+- 실제 호출은 하지 않았다.
+
+## 세션 로그
+- 2026-12-24 workspace — 매뉴얼을 읽고 초안을 썼다. 구현은 Q1–Q3의 답을 기다린다.
