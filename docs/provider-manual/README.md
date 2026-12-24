@@ -32,16 +32,9 @@
 | Pragmatic Play 슬롯 | `R_PPs` | `2804` | `docs/provider-manual/R_PPs/` | `L_PPs/`의 것과 같은 파일(바이트까지 같다 — 라이브와 슬롯이 문서 하나를 함께 쓴다) |
 | BTi | `S_BTIs` | `40004` | `docs/provider-manual/S_BTIs/` | Seamless API (NBS) 4.4.3(70쪽) · Seamless API Test Cases 1.1.2(34쪽) · JavaScript API for NBS 4.1.2(12쪽) · Seamless Gamification Appendix(8쪽) · Seamless Flows 2.0(3쪽 — 그림뿐) · `whl_v6.js` |
 | Allbet(1차 게임사 아님) | `L_ABs` | `1003` | `docs/provider-manual/L_ABs/` | `manual.txt`의 링크 — Single Wallet API 2.0(본문은 로그인 없이 열린다 · 2026-12-23에 전문을 읽음 · 예시 코드 자료실은 열어 보지 않았다) |
+| SexyCasino(1차 게임사 아님) | `L_SXCs` | `10004` | `docs/provider-manual/L_SXCs/` | `manual.txt`의 링크 — AWC "Single Wallet" API 문서 1.12.76(로그인 없음 · 자바스크립트로 그리는 한 쪽짜리라 **브라우저로만 읽힌다** · 다 그려질 때까지 몇 초 기다린다 · 2026-12-24에 읽음 — 일부 조각은 브라우저 도구의 필터가 막아 보지 못했다 · 계획서 0172) |
 
 `L_EVOs`(Evolution의 다른 연동)는 1차 게임사가 아니다 — 나중에 연동한다.
-
-## 받았지만 아직 읽지 못한 매뉴얼 (2026-12-23 확인)
-
-어댑터 작업을 시작하지 못했다 — 문서를 읽을 수 있는 형태로 다시 받아야 한다. 읽지 못한 부분은 지어내지 않는다.
-
-| 게임사 | 코드 | 받은 것 | 막힌 까닭 | 필요한 것 |
-|---|---|---|---|---|
-| SexyCasino | `L_SXCs` | `manual.txt`의 링크 — AWC "Single Wallet" API 문서(브라우저에서 열린다 · 로그인 없음) | 자바스크립트로 그리는 한 쪽짜리 문서(약 25만 자 · 영어 + 중국어)라 단순 조회로는 본문이 비고, 브라우저 도구로는 앞쪽(1–5.4절: 개요 · 용어 · 흐름 · 준비 · 보안 · 제한 시간)까지만 읽혔다. 6절(공용 API — 회원 생성 · 로그인 · 실행) · 7절(운영사가 구현하는 콜백 18가지) · 8절(상태 코드 · 플랫폼 표)을 읽지 못했다 | 그 쪽을 PDF나 HTML로 저장한 파일(또는 문서가 읽는 OpenAPI 파일)을 `L_SXCs/`에 |
 
 ## 코드가 쓰이는 자리
 
