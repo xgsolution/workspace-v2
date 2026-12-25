@@ -1,8 +1,10 @@
 # 0001 — W1 기반 골격
 
-상태: in-progress (CI 대기) · 담당: 계약 TL / 서버 / 프론트 · 마스터플랜: §13 · 현황: `docs/reference/w1-status.md`
+상태: superseded (0005가 잇는다 · 2026-12-26 닫음) · 담당: 계약 TL / 서버 / 프론트 · 마스터플랜: §13 · 현황: `docs/reference/w1-status.md`
 
 > **2026-12-08**: 옛 레포 이름으로 쓰였다(`xsolution-api` = `xgs-api-v2`, `admin-web` = `admin-frontend-v2`). 계약 레포는 만들어지지 않았다. 남은 미완료 항목은 `0005-two-repo-alignment.md`에서 이어간다 — 아래 "프론트" 절의 완료 표시는 이 워크스페이스에 없는 코드(`admin-web`)에 대한 것이다.
+
+> **2026-12-26 닫음**: 아래의 빈 칸은 폐기한 3-레포(계약 레포 · `npm` · `CONTRACT_REF`)의 일이라 더 하지 않는다. 같은 뜻의 일은 2-레포에서 끝났다 — Gradle 래퍼 9.1.0 · 계약 테스트(`ContractConformanceTest`) · `MigrationIT` · 생성 타입의 커밋. 남은 것(CI에서의 확인)은 0005에 있다.
 
 ## 목적
 세 레포의 골격과 "계약 → 생성 → CI"의 고리를 세운다. W1 종료 판정은 하나 — 계약에 필드를 하나 추가하면 두 CI가 생성물을 갱신하고 프론트 빌드가 그 변경 때문에 깨지는가.

@@ -1,6 +1,6 @@
 # 0003 — 에이전트 월렛 (포인트 그룹 전면 개정 · D22)
 
-상태: agreed (C10·C11·C12 확인 대기) · 담당: 계약 TL / 서버 / 프론트 · 마스터플랜: §02 D02·D03·D04·D05·D22 · §03 · §14 C10–C12 · ERD: §02 · §03 · §05 · §07 · §08 · §11
+상태: verifying (구현 끝 · C10·C11·C12의 답만 남음) · 담당: 계약 TL / 서버 / 프론트 · 마스터플랜: §02 D02·D03·D04·D05·D22 · §03 · §14 C10–C12 · ERD: §02 · §03 · §05 · §07 · §08 · §11
 
 > **2026-12-13**: **그룹 교체**가 API와 화면까지 끝났다(`0008-group-replace.md`). 아래 "서버" 절에서 남은 것은 **라우팅(`resolveWalletCurrency`) · 게임 실행 · Redis `wal:`**이다. 교체 뒤 진행 중 세션의 처리는 세션이 생길 때 본다.
 >
@@ -9,6 +9,8 @@
 > **2026-12-09**: 월렛 **조회** 시그니처가 Swagger 기준으로 새로 머지됐다(xgs-api-v2 PR #6 — `GET /admin/wallets` · `GET /admin/wallets/{masterId}`)고 구현도 머지됐다(PR #7 · `domain/wallet`). 프론트의 조회 화면도 열렸다(admin-frontend-v2 PR #84 — `/agent/wallet` 마스터 목록 · `/agent/wallet/{masterId}` 상세, `features/wallets`, 조회 전용). 쓰기(마스터 생성 · 소속 지정 · 그룹 · 게임사 할당 · 교체 · 여신)는 API도 화면도 아직 없다. 아래 "계약 변경" 절의 7 오퍼레이션은 만들어지지 않은 계약 레포의 것이라 남아 있지 않다. 지금의 형태와 정할 것은 `0005-two-repo-alignment.md`.
 >
 > **2026-12-08**: 옛 레포 이름으로 쓰였다(`xsolution-api` = `xgs-api-v2`, `admin-web` = `admin-frontend-v2`). 계약 레포는 만들어지지 않았다. 남은 미완료 항목은 `0005-two-repo-alignment.md`에서 이어간다 — 아래 "프론트" 절의 완료 표시는 이 워크스페이스에 없는 코드(`admin-web`)에 대한 것이다.
+
+> **2026-12-26 정리**: 남은 것은 **C10 · C11 · C12의 답**뿐이다. Redis `wal:` · `wres:`는 이 계획서가 아니라 로드맵 R3에서 정한다(사용자 결정 2026-12-18 — 실제 인프라의 측정 뒤). 태그 · `CONTRACT_REF` · `pnpm generate` · `npm run ci`의 빈 칸은 폐기한 3-레포의 것이다.
 
 ## 목적 (두 문장)
 포인트의 주인을 에이전트에서 **에이전트 월렛**으로 옮긴다 — 월렛 마스터(소유자 1 · 소속 에이전트 N · 포인트 공유) → 월렛 그룹(게임사 할당 · 요율) → 월렛 통화(통화별 잔액). 거래는 회원 → 에이전트 → 마스터 → 게임사의 그룹 → 통화로 풀려 실행 시 세션에 고정된다.
@@ -30,8 +32,8 @@
 ## 서버 — xsolution-api
 - [x] `V0003__agent.sql` 월렛 5테이블 · `V0002/V0004/V0005/V0007/V0008/V0011/V0012` 참조 수정 · 로컬 PG16 적용(61 테이블, UK 3종 확인)
 - [x] `WalletController` 스텁(구 `PointGroupController`)
-- [ ] `WalletService`: 마스터 생성(소유자 UK · 소유자 자동 소속) · 소속 지정(하부 검사 · 모드 검사 · 타 마스터 검사) · 그룹 생성/게임사 할당(UK 409) · 교체(한 트랜잭션: 할당 이동 + 통화별 GROUP_CARRY + soft delete) · 라우팅(`resolveWalletCurrency(agentId, providerCode, currency)` → 캐시 `wres:`)
-- [ ] 게임 실행: 라우팅 결과를 `game_session.wallet_currency_id`에 고정. 콜백은 세션 값만. 통화 행 없으면 후불 생성 / 선불 10014. 미소속·미할당 10008.
+- [x] `WalletService`: 마스터 생성(소유자 UK · 소유자 자동 소속) · 소속 지정(하부 검사 · 모드 검사 · 타 마스터 검사) · 그룹 생성/게임사 할당(UK 409) · 교체(한 트랜잭션: 할당 이동 + 통화별 GROUP_CARRY + soft delete) · 라우팅(`resolveWalletCurrency(agentId, providerCode, currency)` → 캐시 `wres:`) **→ 설정 쓰기 0006 · 그룹 교체 0008 · 라우팅 0022(캐시 없이 DB에서 푼다)**
+- [x] 게임 실행: 라우팅 결과를 `game_session.wallet_currency_id`에 고정. 콜백은 세션 값만. 통화 행 없으면 후불 생성 / 선불 10014. 미소속·미할당 10008. **→ 0022**
 - [ ] 테스트: 소유자 중복 409 · 비하부 소속 409 · 게임사 중복 할당 409 · 같은 마스터 두 에이전트가 같은 `wallet_currency`를 움직이고 `asset_log.agent_id`가 갈림 · 교체 후 진행 중 세션은 옛 월렛
 - [ ] 완료 조건: G2 — 같은 마스터 게임사 중복 할당 거부 · 소유자 하부 아닌 소속 거부 · 교체 전후 통화별 총합 보존
 
