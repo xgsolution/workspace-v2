@@ -53,7 +53,7 @@ docker compose exec -T postgres psql -U xs_owner -d xsolution -v ON_ERROR_STOP=1
 cd ../admin-frontend-v2 && pnpm install && pnpm dev  # http://localhost:3000 — API_BASE_URL 을 비우면 DB 없이 목으로,
                                                      #   API_BASE_URL=http://localhost:8082/admin 이면 백엔드로 로그인
 ```
-필요 도구: Docker · JDK 25(백엔드 빌드) · Node 26 + pnpm 12.4.2(프론트). 세부는 각 레포 CLAUDE.md.
+필요 도구: Docker · JDK 25(백엔드 빌드) · Node 26 + pnpm 12.30.1(프론트). 세부는 각 레포 CLAUDE.md.
 
 ## 공통 규칙 (두 레포 모두)
 - 금액은 **십진 문자열**(소수 8자리). number/double 금지. 합계·잔액은 서버 값만.
