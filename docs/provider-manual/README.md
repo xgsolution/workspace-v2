@@ -33,6 +33,11 @@
 | BTi | `S_BTIs` | `40004` | `docs/provider-manual/S_BTIs/` | Seamless API (NBS) 4.4.3(70쪽) · Seamless API Test Cases 1.1.2(34쪽) · JavaScript API for NBS 4.1.2(12쪽) · Seamless Gamification Appendix(8쪽) · Seamless Flows 2.0(3쪽 — 그림뿐) · `whl_v6.js` |
 | Allbet(1차 게임사 아님) | `L_ABs` | `1003` | `docs/provider-manual/L_ABs/` | `manual.txt`의 링크 — Single Wallet API 2.0(본문은 로그인 없이 열린다 · 2026-12-23에 전문을 읽음 · 예시 코드 자료실은 열어 보지 않았다) |
 | SexyCasino(1차 게임사 아님) | `L_SXCs` | `10004` | `docs/provider-manual/L_SXCs/` | `manual.txt`의 링크 — AWC "Single Wallet" API 문서 1.12.76(로그인 없음 · 자바스크립트로 그리는 한 쪽짜리라 **브라우저로만 읽힌다** · 다 그려질 때까지 몇 초 기다린다 · 2026-12-24에 읽음 — 일부 조각은 브라우저 도구의 필터가 막아 보지 못했다 · 계획서 0172) |
+| BTgaming(1차 게임사 아님) | `R_BTGMs` | `20104` | `docs/provider-manual/R_BTGMs/` | Seamless v2.3.11(2026-12-26에 읽음) |
+| 5G(1차 게임사 아님) | `R_5Gs` | `20071` | `docs/provider-manual/R_5Gs/` | API Specification v2_26113001(2026-12-26에 읽음) |
+| Gambit studio(1차 게임사 아님) | `R_GBSs` | `20082` | `docs/provider-manual/R_GBSs/` | B2B API 1.1.14(2026-12-26에 읽음) |
+| Winspinity(1차 게임사 아님) | `R_WNSs` | `20036` | `docs/provider-manual/R_WNSs/` | B2B API 1.1.14(Gambit studio의 것과 같다)(2026-12-26에 읽음) |
+| Winfinity(1차 게임사 아님) | `L_WNFs` | `10017` | `docs/provider-manual/L_WNFs/` | B2B API 1.1.14(Gambit studio의 것과 같다)(2026-12-26에 읽음) |
 
 `L_EVOs`(Evolution의 다른 연동)는 1차 게임사가 아니다 — 나중에 연동한다.
 

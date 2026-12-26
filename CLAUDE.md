@@ -79,6 +79,11 @@ cd ../admin-frontend-v2 && pnpm install && pnpm dev  # http://localhost:3000 —
 | Allbet | `L_ABs` | `docs/providers/allbet.md` | `xgs-api-v2/docs/providers/allbet.md` | 계획서 0169 — 등록 · 실행기 · 잔액 · 베팅 · 취소 · 정산 · 수동 정산 금액의 뜻 확인 전 · 실제 호출 미확인 |
 | SexyCasino | `L_SXCs` | `docs/providers/sexycasino.md` | `xgs-api-v2/docs/providers/sexycasino.md` | 계획서 0172 — 등록 · 실행기 · 잔액 · 베팅 · 정산 · 정정 · 팁 · 실제 호출 미확인 |
 | Evolution (Direct) | `L_EVLs` | `docs/providers/evolution.md` | `xgs-api-v2/docs/providers/evolution.md` | 계획서 0170 — 등록 · 실행기 · 잔액 · 베팅 · 정산 · 취소 · 상금 · `game.id`가 회원마다 다른지 확인 전 · 실제 호출 미확인 |
+| BTgaming | `R_BTGMs` | `docs/providers/btgaming.md` | `xgs-api-v2/docs/providers/btgaming.md` | 계획서 0175 — 등록 · 실행기 · 콜백 · 실제 호출 미확인 |
+| 5G | `R_5Gs` | `docs/providers/fivegaming.md` | `xgs-api-v2/docs/providers/fivegaming.md` | 계획서 0176 — 등록 · 실행기 · 콜백 · 실제 호출 미확인 |
+| Gambit studio | `R_GBSs` | `docs/providers/gambit.md` | `xgs-api-v2/docs/providers/gambit.md` | 계획서 0177 — 등록 · 실행기 · 콜백 · 실제 호출 미확인 |
+| Winspinity | `R_WNSs` | `docs/providers/winspinity.md` | `xgs-api-v2/docs/providers/winspinity.md` | 계획서 0178 — 등록 · 실행기 · 콜백 · 실제 호출 미확인 |
+| Winfinity | `L_WNFs` | `docs/providers/winfinity.md` | `xgs-api-v2/docs/providers/winfinity.md` | 계획서 0179 — 등록 · 실행기 · 콜백 · 실제 호출 미확인 |
 
 ## 용어
 에이전트(agent, SEAMLESS|TRANSFER 모드 불변) · 에이전트 월렛(D22: 마스터[소유자 1 · 소속 N · 포인트 공유] → 그룹[게임사 할당 · 요율 불변, 교체로 변경] → 통화[잔액]) · 선불/후불(마스터·통화 단위 · PREPAID 판정 · POSTPAID 음수 허용) · 회원(wallet_id = 게임사가 아는 ID) · 변형(RTP·SKIN) · 충전(실행 상태 × 결제 상태) · 재정산(REFUND|RECOVERY). 전체는 `docs/reference/glossary.md`.

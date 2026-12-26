@@ -11,12 +11,17 @@
 | Allbet | `L_ABs` | [`allbet.md`](allbet.md) | 등록 · 실행기 · 잔액 · 베팅 · 취소 · 정산(계획서 0169) · 수동 정산 금액의 뜻 확인 전 · 실제 호출 미확인 |
 | SexyCasino | `L_SXCs` | [`sexycasino.md`](sexycasino.md) | 등록 · 실행기 · 잔액 · 베팅 · 취소 · 정산 · 정정 · 무효 · 팁(계획서 0172) · 실제 호출 미확인 |
 | Evolution (Direct) | `L_EVLs` | [`evolution.md`](evolution.md) | 등록 · 실행기 · 잔액 · 베팅 · 정산 · 취소 · 상금(계획서 0170) · `game.id`가 회원마다 다른지 확인 전 · 실제 호출 미확인 |
+| BTgaming | `R_BTGMs` | [`btgaming.md`](btgaming.md) | 등록 · 실행기 · 콜백(계획서 0175) · 실제 호출 미확인 |
+| 5G | `R_5Gs` | [`fivegaming.md`](fivegaming.md) | 등록 · 실행기 · 콜백(계획서 0176) · 실제 호출 미확인 |
+| Gambit studio | `R_GBSs` | [`gambit.md`](gambit.md) | 등록 · 실행기 · 콜백(계획서 0177) · 실제 호출 미확인 |
+| Winspinity | `R_WNSs` | [`winspinity.md`](winspinity.md) | 등록 · 실행기 · 콜백(계획서 0178) · 실제 호출 미확인 |
+| Winfinity | `L_WNFs` | [`winfinity.md`](winfinity.md) | 등록 · 실행기 · 콜백(계획서 0179) · 실제 호출 미확인 |
 
 백엔드 레포에도 같은 이름의 폴더가 있다 — `xgs-api-v2/docs/providers/`. **여기(워크스페이스)는 두 레포에 걸친 요약 · 결정 · 운영 설정**이고, **백엔드 쪽은 구현 메모**(클래스 · 테이블 · 판정 순서의 세부)다.
 
 ## 쓰는 규칙
 
-- **게임사 하나에 파일 하나.** 연동 방식이 같은 코드들(Pragmatic의 `L_PPs` · `R_PPs`처럼 문서 하나를 함께 쓰는 묶음)은 한 파일에 쓴다. 파일 이름은 게임사 이름의 소문자 + 하이픈(`bti.md` · `pragmatic-play.md`).
+- **게임사 하나에 파일 하나.** 한 게임사의 라이브 · 슬롯 코드(Pragmatic의 `L_PPs` · `R_PPs`)만 한 파일에 쓴다. **게임사가 다르면 매뉴얼이 같아도 코드 · 설정 · 문서를 따로 만든다**(사용자 결정 2026-12-26 — Gambit studio · Winspinity · Winfinity). 파일 이름은 게임사 이름의 소문자 + 하이픈(`bti.md` · `pragmatic-play.md`).
 - 새 게임사를 붙이면: ① 이 폴더에 파일을 만들고 위 표에 줄을 더한다 ② 백엔드 `docs/providers/`에도 같은 이름의 파일을 만든다 ③ `CLAUDE.md`의 게임사 표에 한 줄을 더한다. **`CLAUDE.md`에 그 게임사의 세부를 쓰지 않는다.**
 - 파일에 담는 것: 코드와 콜백 주소 · 게임사 인증 · 환경 변수(이름만 — 값은 쓰지 않는다) · 오퍼레이션마다 우리 판정에 어떻게 얹었는지 · 게임사 등록(마이그레이션) · 실행기 · 사용자 결정과 "묻지 않고 정한 것" · **없는 것** · **확인하지 못한 것**.
 - **게임사에 매이지 않는 규칙**(판정 순서 · 원장 · 당첨 한도 · 베팅 한도 · 재정산 · 보너스 · 에이전트 콜백의 본문)은 `CLAUDE.md`와 계획서에 그대로 둔다 — 여기에 베끼지 않고 가리킨다.
