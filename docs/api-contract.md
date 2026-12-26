@@ -28,6 +28,7 @@ admin-frontend-v2
 2. `xgs-api-v2`에 **시그니처 PR**: 컨트롤러 메서드(본문은 501) + DTO + 어노테이션 + 스냅샷. 프론트 담당 1명이 리뷰한다(`.github/CODEOWNERS`의 `/openapi/`). 본문의 501은 `throw new NotImplementedException("operationId")`로 낸다 — 권한(403) · 세션(401) · 입력 검증(400)은 그대로 걸리고, 응답은 501 + `10000`이다. 501은 스펙에 싣지 않는다(본보기: `getAgent`, xgs-api-v2 PR #2).
 3. 머지되면 서버는 구현을, 프론트는 타입 재생성 + 목 + 화면을 병렬로.
 4. 구현 중 형태가 바뀌면 스냅샷 diff가 PR에 드러난다 — 프론트 리뷰를 다시 받는다.
+5. **에이전트 API**는 이미 연동한 에이전트를 깨뜨리지 않아야 한다. `xgs-api-v2`의 `./tools/api-compat/check.sh`가 기준 브랜치의 스냅샷과 견주어 필드 삭제 · 필수 추가 · 타입 변경 · 새 열거 값 등을 찾는다(PR의 CI에서도 돈다). 뜻한 변경이면 까닭과 함께 `tools/api-compat/accepted.txt`에 적는다. 같은 형태로 뜻만 바뀌는 것은 찾지 못하므로 리뷰에서 본다.
 
 ## 관리자 API의 공통 형태 (2026-12-08 확정)
 - **인증 — 세션 로그인(쿠키). 토큰·Bearer 없음.** `POST /admin/auth/login` `{ loginId, password }` → 본문 `{ user: { id, loginId, name, role, roles[], permissions[], timezone, language } }` + `Set-Cookie: XS_SESSION=…`(HttpOnly · Redis 세션 · 마지막 요청 후 8시간). 이후 요청은 이 쿠키로 인증한다. `GET /admin/auth/me` · `POST /admin/auth/logout`. **401(`10002`) = 세션 없음·만료 → 프론트는 로그아웃**, **403(`10003`) = 권한 부족**. 권한 판정의 경계는 서버다(`permissions[]`는 메뉴 표시용). TOTP · 로그인 실패 횟수 제한 · IP 대역 제한은 아직 없다.

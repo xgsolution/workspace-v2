@@ -1,6 +1,6 @@
 # 0170 — Evolution 어댑터: One Wallet (`L_EVLs`)
 
-상태: in-progress — 백엔드 구현이 PR로 올라가 있다(머지 전) · Evolution에 물을 것(E1–E5)의 답 대기 · 담당: 백엔드 @minjongi · 앞선 계획서: 0147(1차 게임사) · 0148 · 0149(토큰 방식 어댑터와 실행기의 본보기) · 0033(라운드 종료) · 0119(보너스) · 0152(모르는 베팅의 취소) · 0169(늦은 베팅을 막는 표식)
+상태: in-progress — 백엔드 구현 머지(2026-12-24) · Evolution에 물을 것(E1–E5)의 답 대기 · 담당: 백엔드 @minjongi · 앞선 계획서: 0147(1차 게임사) · 0148 · 0149(토큰 방식 어댑터와 실행기의 본보기) · 0033(라운드 종료) · 0119(보너스) · 0152(모르는 베팅의 취소) · 0169(늦은 베팅을 막는 표식)
 근거 문서: `docs/provider-manual/L_EVLs/manual.txt`의 링크 — Evolution "One Wallet API" v1.0.5 · "User Authentication 2" · "Game History API"(2026-12-23에 읽었다). 매뉴얼은 git에 올리지 않는다.
 
 ## 목적

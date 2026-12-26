@@ -1,6 +1,6 @@
 # 0178 — Winspinity 어댑터 (`R_WNSs`)
 
-상태: in-progress — 백엔드 구현 · 시험 끝 · PR 확인 전 · 남은 것은 게임사에 확인할 것과 실제 호출 · 담당: 백엔드 @minjongi · 앞선 계획서: 0171(콜백의 공통 구조) · 0175
+상태: in-progress — 백엔드 구현 · 시험 끝 · 머지(2026-12-26 · xgs-api-v2#195) · 남은 것은 게임사에 확인할 것과 실제 호출 · 담당: 백엔드 @minjongi · 앞선 계획서: 0171(콜백의 공통 구조) · 0175
 근거 문서: `docs/provider-manual/R_WNSs/` — B2B API 1.1.14(Seamless). 매뉴얼은 Gambit studio(0177) · Winfinity(0179)와 같다. git에 올리지 않는다.
 
 ## 사용자 결정 (2026-12-26)
