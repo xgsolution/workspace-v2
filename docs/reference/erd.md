@@ -185,7 +185,7 @@ member.agent_id → agent.wallet_master_id → wallet_group_provider (master_id,
 
 - `wallet_master`: **`UNIQUE (owner_agent_id)`** — 한 에이전트는 마스터 하나만 소유한다. 소유자의 `agent.wallet_master_id`는 **자기 마스터**여야 한다(앱 규칙) — 소유자가 다른 마스터에 소속되는 길이 없다.
 - `agent.wallet_master_id`: 컬럼이 하나라 **에이전트는 구조적으로 하나의 마스터에만** 소속된다. 소속 가능 범위는 **소유자의 하부(자손) 에이전트**뿐이고, `mode`가 소유자와 같아야 한다(C12) — 소속·이동·트리 이동 시 조상 검사(앱 규칙). 소속을 바꾸면 진행 중 세션은 옛 월렛에서 끝나고 새 실행부터 새 월렛이다.
-- `wallet_group`: `UNIQUE (master_id) WHERE deleted_at IS NULL AND is_default` — 활성 기본 그룹은 마스터당 하나. 기본 그룹은 트랜스퍼의 회원 지급(MEMBER_DIST)이 그룹을 지정하지 않을 때 쓰인다(C11).
+- `wallet_group`: `UNIQUE (master_id) WHERE deleted_at IS NULL AND is_default` — 활성 기본 그룹은 마스터당 하나. 기본 그룹은 트랜스퍼의 회원 지급(MEMBER_DIST)이 나가는 곳이다. **트랜스퍼 마스터의 활성 그룹은 하나다**(C11 — 2026-12-26 결정 · 앱 규칙 `TRANSFER_SINGLE_GROUP`).
 - `wallet_group_provider`: **`UNIQUE (master_id, provider_code)`** — 한 게임사는 마스터 안에서 **한 그룹에만** 속한다. 그래야 거래가 그룹을 한 번에 찾는다. `master_id`는 `wallet_group`에서 복제한다(unique가 다른 테이블을 볼 수 없어서). 그룹 교체 시 행은 새 그룹으로 **옮긴다**(물리 이동 · 감사 로그에 이력 — `after.providers`). 교체는 한 트랜잭션이다(2026-12-13 구현 · 계획서 0008): 새 그룹 → 할당 이동 → 통화마다 `GROUP_CARRY` 두 줄(옛 행 −잔액 · 새 행 +잔액 · `transfer_id` 공유 · 음수 잔액도 그대로 · 잔액 0인 통화는 줄도 행도 없음) → 옛 그룹 `deleted_at` · `replaced_by_group_id` → 기본 그룹이었으면 새 그룹이 물려받는다.
 - `wallet_currency`: `UNIQUE (group_id, currency)`. `balance`에 CHECK **없음**. 선불의 “≥ 0”은 Redis Lua가 판정하고 위반은 알림 대상(D05). `last_log_id`가 가리키는 `asset_log.balance_after`와 같아야 한다.
 - `wallet_credit`: PK `(master_id, currency)`. 선불·후불은 **마스터 단위**다 — 포인트를 공유하는 에이전트들이 서로 다른 여신 유형일 수 없다.
@@ -991,7 +991,7 @@ IP             ValidateToken·Reserve는 게임사 프론트 서버에서, 나�
 
 ## 07 충전 · 요율 · 정산
 
-충전은 **시스템이 에이전트에게** 포인트를 넣어 주는 일이다. 에이전트가 **자기 마스터의 월렛 그룹**을 골라 신청하면 요청이 저장되고, 그룹 요율이 **실제 입금해야 할 금액**을 정한다 — 100,000 포인트에 요율 10%면 입금은 10,000(C10). 충전된 포인트는 그 그룹의 **해당 통화 월렛 통화**에 들어간다 — 행이 없으면 이때 만든다. 시스템은 결제 자체에는 관여하지 않는다. 상태 축이 둘이고(D21) 처리 단계마다 **운영자 메모**가 남는다. REQUESTED에서는 요청자가 취소하거나 운영자가 반려할 수 있고, CHARGED 이후의 정정은 취소가 아니라 **회수**다 — 회수마다 이력이 한 줄씩 남는다.
+충전은 **시스템이 에이전트에게** 포인트를 넣어 주는 일이다. 에이전트가 **자기 마스터의 월렛 그룹**을 골라 신청하면 요청이 저장되고, 그룹 요율이 **실제 입금해야 할 금액**을 정한다 — 100,000 포인트에 요율 10%면 입금은 10,000(C10 확정 · 통화의 최소 단위 아래는 버린다). **선불은 충전 때만 · 후불은 정산 때만 돈을 받는다** — 후불 월렛의 충전은 입금 금액 0 · 결제 상태 NONE이다(계획서 0174 · V0085). 충전된 포인트는 그 그룹의 **해당 통화 월렛 통화**에 들어간다 — 행이 없으면 이때 만든다. 시스템은 결제 자체에는 관여하지 않는다. 상태 축이 둘이고(D21) 처리 단계마다 **운영자 메모**가 남는다. REQUESTED에서는 요청자가 취소하거나 운영자가 반려할 수 있고, CHARGED 이후의 정정은 취소가 아니라 **회수**다 — 회수마다 이력이 한 줄씩 남는다.
 
 ```mermaid
 erDiagram
@@ -1027,7 +1027,7 @@ erDiagram
     bigint rejected_by FK "운영 담당자"
     timestamptz rejected_at
     text reject_reason
-    text payment_status "PENDING|PAID"
+    text payment_status "PENDING|PAID|NONE(후불 — 입금 없음 · V0085)"
     timestamptz due_at "선택 · 미수금 경과 기준"
     bigint paid_confirmed_by FK "운영 담당자"
     timestamptz paid_confirmed_at "입금 확인"
